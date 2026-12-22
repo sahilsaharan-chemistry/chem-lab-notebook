@@ -10,11 +10,13 @@
  *   convention: IUPAC               (or US: cathodic current positive, potential axis reversed)
  *   area: 0.0707 cm2                (plot current density)
  *   peaks: true                     (peak potentials, E½ and ΔEp; after a file: line, for that file only)
+ *   cycle: 2                        (only the 2nd cycle of a multi-cycle file; "last" for the last one)
  *
  * Reads CH Instruments text/CSV exports, BioLogic .mpt (pick columns by name),
  * Gamry .DTA curve tables and plain two-column CSV/TSV. Pure logic, no Obsidian imports.
  */
 import { parseQuantity } from "../chem/units.ts";
+import { currentFactor, parseColumns, potentialFactor } from "./data.ts";
 
 export interface TraceSpec {
   file: string;
@@ -27,6 +29,8 @@ export interface TraceSpec {
   yUnit?: string;
   /** Overrides the block-wide peaks option for this file. */
   peaks?: boolean;
+  /** Plot only this cycle (two sweeps), 1-based, or the last one. */
+  cycle?: number | "last";
 }
 
 export interface CvOptions {
@@ -76,6 +80,13 @@ export function parseCvOptions(source: string): CvOptions {
       case "current":
         target.y = value;
         break;
+      case "cycle":
+      case "scan": {
+        const v = /^last$/i.test(value) ? "last" : parseInt(value, 10);
+        if (v === "last" || (Number.isInteger(v) && v > 0)) target.cycle = v;
+        else opts.errors.push(`cycle: "${value}" should be a number such as 2, or last`);
+        break;
+      }
       case "x_unit":
         target.xUnit = value;
         break;
@@ -145,125 +156,67 @@ export interface CvData {
   warnings: string[];
 }
 
-function splitFields(line: string, delimiter: string): string[] {
-  if (delimiter === " ") return line.trim().split(/\s+/);
-  return line.split(delimiter).map((f) => f.trim());
-}
-
-function toNumber(field: string | undefined, decimalComma: boolean): number {
-  if (field === undefined) return NaN;
-  let f = field.trim();
-  if (decimalComma) f = f.replace(",", ".");
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(f)) return NaN;
-  return parseFloat(f);
-}
-
-function detectDelimiter(lines: string[]): string {
-  // judge on lines that look like data (numbers and separators only), else on any line with digits
-  const numeric = lines.filter((l) => /\d/.test(l) && /^[\s\d.,;eE+\-]+$/.test(l));
-  const sample = (numeric.length >= 2 ? numeric : lines.filter((l) => /\d/.test(l))).slice(-50);
-  const score = (d: string) => {
-    const counts = sample.map((l) => l.split(d).length - 1);
-    const nonzero = counts.filter((c) => c > 0);
-    if (nonzero.length < sample.length * 0.8) return 0;
-    // consistent field count wins
-    const mode = nonzero.sort((a, b) => a - b)[Math.floor(nonzero.length / 2)];
-    return nonzero.filter((c) => c === mode).length;
-  };
-  let best = " ";
-  let bestScore = 0;
-  for (const d of ["\t", ";", ","]) {
-    const s = score(d);
-    if (s > bestScore) {
-      best = d;
-      bestScore = s;
-    }
-  }
-  return best;
-}
-
-/** Scale factor to V from a header or unit string; undefined if no unit found. */
-function potentialFactor(text: string | undefined): number | undefined {
-  if (!text) return undefined;
-  if (/(^|[^a-z])mV\b/.test(text)) return 1e-3;
-  if (/(^|[\s/(\[])V\b/.test(text) || /^V$/.test(text.trim())) return 1;
-  return undefined;
-}
-
-/** Scale factor to A from a header or unit string; undefined if no unit found. */
-function currentFactor(text: string | undefined): number | undefined {
-  if (!text) return undefined;
-  const t = text.trim();
-  if (/(^|[^a-zA-Z])mA\b/.test(t)) return 1e-3;
-  if (/(^|[^a-zA-Z])(µ|μ|u)A\b/.test(t)) return 1e-6;
-  if (/(^|[^a-zA-Z])nA\b/.test(t)) return 1e-9;
-  if (/(^|[\s/(\[])A\b/.test(t) || /^A$/.test(t)) return 1;
-  return undefined;
-}
-
 /** Reads potential/current pairs out of a text export. */
 export function parseCvData(text: string, spec: TraceSpec): CvData {
-  const warnings: string[] = [];
-  const lines = text.split(/\r?\n/);
-  const delimiter = detectDelimiter(lines);
-  const rows = lines.map((l) => (l.trim() ? splitFields(l.replace(/^\uFEFF/, ""), delimiter) : []));
-  // decimal commas: ";" or tab separated files where numbers look like 1,23E-03
-  const decimalComma =
-    delimiter !== "," && rows.some((r) => r.some((f) => /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(f)));
-
-  const isNumericRow = (r: string[], cols: number[]) => cols.every((c) => Number.isFinite(toNumber(r[c], decimalComma)));
-
-  // first data row: two or more numeric fields
-  const firstData = rows.findIndex((r) => r.filter((f) => Number.isFinite(toNumber(f, decimalComma))).length >= 2);
-  if (firstData < 0) return { e: new Float64Array(), i: new Float64Array(), warnings: ["no numeric data found"] };
-
-  const headerLines = rows.slice(Math.max(0, firstData - 6), firstData).reverse();
-  const resolve = (want: string | undefined, fallback: number): { col: number; header?: string } => {
-    if (want === undefined || want === "") return { col: fallback };
-    if (/^\d+$/.test(want)) return { col: parseInt(want, 10) - 1 };
-    for (const h of headerLines) {
-      const idx = h.findIndex((f) => f === want);
-      if (idx >= 0) return { col: idx, header: h[idx] };
-    }
-    for (const h of headerLines) {
-      const idx = h.findIndex((f) => f.toLowerCase().includes(want.toLowerCase()));
-      if (idx >= 0) return { col: idx, header: h[idx] };
-    }
-    warnings.push(`column "${want}" not found; using column ${fallback + 1}`);
-    return { col: fallback };
-  };
-
-  // default columns: the first two that are numeric in the first data row
-  const numericCols = rows[firstData]
-    .map((f, idx) => (Number.isFinite(toNumber(f, decimalComma)) ? idx : -1))
-    .filter((idx) => idx >= 0);
-  const xr = resolve(spec.x, numericCols[0]);
-  const yr = resolve(spec.y, numericCols[1] ?? numericCols[0] + 1);
-  const headerFor = (col: number, found?: string) => {
-    if (found) return found;
-    for (const h of headerLines) if (h.length > col && !Number.isFinite(toNumber(h[col], decimalComma)) && h[col]) return h[col];
-    return undefined;
-  };
-  const xHeader = headerFor(xr.col, xr.header);
-  const yHeader = headerFor(yr.col, yr.header);
-
-  const xf = potentialFactor(spec.xUnit) ?? potentialFactor(xHeader) ?? 1;
-  let yf = currentFactor(spec.yUnit) ?? currentFactor(yHeader);
+  const cols = parseColumns(text, spec.x, spec.y);
+  const warnings = [...cols.warnings];
+  if (cols.x.length === 0) return { e: new Float64Array(), i: new Float64Array(), warnings };
+  const xf = potentialFactor(spec.xUnit) ?? potentialFactor(cols.xHeader) ?? 1;
+  let yf = currentFactor(spec.yUnit) ?? currentFactor(cols.yHeader);
   if (yf === undefined) {
     yf = 1;
     if (!spec.yUnit) warnings.push("current unit not in the header; assuming A (set y_unit: mA if needed)");
   }
-
-  const e: number[] = [];
-  const i: number[] = [];
-  for (let r = firstData; r < rows.length; r++) {
-    const row = rows[r];
-    if (!isNumericRow(row, [xr.col, yr.col])) continue;
-    e.push(toNumber(row[xr.col], decimalComma) * xf);
-    i.push(toNumber(row[yr.col], decimalComma) * yf);
+  let e = cols.x.map((v) => v * xf);
+  let i = cols.y.map((v) => v * yf);
+  if (spec.cycle !== undefined) {
+    const picked = pickCycle(e, spec.cycle);
+    if (picked) {
+      e = e.slice(picked[0], picked[1] + 1);
+      i = i.slice(picked[0], picked[1] + 1);
+    } else warnings.push(`cycle ${spec.cycle} not found (the file has ${Math.ceil(sweeps(e).length / 2)} cycles)`);
   }
-  if (e.length < 2) warnings.push("fewer than two data points");
-  return { e: Float64Array.from(e), i: Float64Array.from(i), xHeader, yHeader, warnings };
+  return { e: Float64Array.from(e), i: Float64Array.from(i), xHeader: cols.xHeader, yHeader: cols.yHeader, warnings };
+}
+
+/** Start and end index of each potential sweep (between turning points). */
+export function sweeps(e: ArrayLike<number>): [number, number][] {
+  const n = e.length;
+  if (n < 2) return [];
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < n; k++) { if (e[k] < lo) lo = e[k]; if (e[k] > hi) hi = e[k]; }
+  const tol = (hi - lo) * 0.01; // ignore jitter smaller than 1% of the window
+  const out: [number, number][] = [];
+  let start = 0;
+  let dir = 0;
+  let extreme = 0;
+  for (let k = 1; k < n; k++) {
+    if (dir === 0) {
+      if (Math.abs(e[k] - e[start]) > tol) { dir = Math.sign(e[k] - e[start]); extreme = k; }
+      continue;
+    }
+    if ((e[k] - e[extreme]) * dir > 0) extreme = k;
+    else if (Math.abs(e[k] - e[extreme]) > tol) {
+      out.push([start, extreme]);
+      start = extreme;
+      dir = -dir;
+      extreme = k;
+    }
+  }
+  out.push([start, n - 1]);
+  return out;
+}
+
+/** Index range of cycle `which` (1-based, or "last"): two consecutive sweeps. */
+export function pickCycle(e: ArrayLike<number>, which: number | "last"): [number, number] | undefined {
+  const s = sweeps(e);
+  if (s.length === 0) return undefined;
+  const cycles = Math.ceil(s.length / 2);
+  const c = which === "last" ? cycles : which;
+  if (c < 1 || c > cycles) return undefined;
+  const a = s[(c - 1) * 2];
+  const b = s[Math.min((c - 1) * 2 + 1, s.length - 1)];
+  return [a[0], b[1]];
 }
 
 export interface Peaks {

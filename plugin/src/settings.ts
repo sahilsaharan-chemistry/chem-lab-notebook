@@ -11,7 +11,18 @@ export interface ChemNotebookSettings {
   literatureFolder: string;
   templatesFolder: string;
   dataFolder: string;
+  exportsFolder: string;
   folderPerProject: boolean;
+  statuses: string;
+  /** The one feature that uses the internet: DOI look-up at Crossref. */
+  allowCrossref: boolean;
+  nmrFrequency: number;
+  nmrSolvent: string;
+  nmrPicture: boolean;
+  cvConvention: "IUPAC" | "US";
+  isotopePattern: boolean;
+  rdkit: boolean;
+  timeFormat: "24h" | "12h";
 }
 
 export const DEFAULT_SETTINGS: ChemNotebookSettings = {
@@ -24,7 +35,17 @@ export const DEFAULT_SETTINGS: ChemNotebookSettings = {
   literatureFolder: "Literature",
   templatesFolder: "Templates",
   dataFolder: "Data",
+  exportsFolder: "Exports",
   folderPerProject: false,
+  statuses: "planned, running, analysis, done, failed, on hold",
+  allowCrossref: true,
+  nmrFrequency: 400,
+  nmrSolvent: "CDCl3",
+  nmrPicture: true,
+  cvConvention: "IUPAC",
+  isotopePattern: true,
+  rdkit: true,
+  timeFormat: "24h",
 };
 
 export class ChemNotebookSettingTab extends PluginSettingTab {
@@ -57,6 +78,42 @@ export class ChemNotebookSettingTab extends PluginSettingTab {
       .setName("Subfolder per project")
       .setDesc("Put new experiments in Experiments/<project>/ instead of one folder.")
       .addToggle((t) => t.setValue(s.folderPerProject).onChange(async (v) => { s.folderPerProject = v; await save(); }));
+    new Setting(containerEl)
+      .setName("Statuses")
+      .setDesc("Columns of the experiment board and choices of “Set experiment status”, in order, separated by commas.")
+      .addText((t) => t.setValue(s.statuses).onChange(async (v) => { s.statuses = v || DEFAULT_SETTINGS.statuses; await save(); }));
+    new Setting(containerEl)
+      .setName("Time stamps")
+      .addDropdown((d) => d.addOptions({ "24h": "24-hour (14:05)", "12h": "12-hour (2:05 PM)" }).setValue(s.timeFormat).onChange(async (v) => { s.timeFormat = v as "24h" | "12h"; await save(); }));
+
+    new Setting(containerEl).setName("Blocks").setHeading();
+    new Setting(containerEl)
+      .setName("Default NMR frequency (MHz)")
+      .setDesc("Used by nmr blocks that do not say freq:. ¹³C and other nuclei are scaled from the ¹H value.")
+      .addText((t) => t.setValue(String(s.nmrFrequency)).onChange(async (v) => { s.nmrFrequency = parseFloat(v) || 400; await save(); }));
+    new Setting(containerEl)
+      .setName("Default NMR solvent")
+      .addText((t) => t.setValue(s.nmrSolvent).onChange(async (v) => { s.nmrSolvent = v.trim() || "CDCl3"; await save(); }));
+    new Setting(containerEl)
+      .setName("Draw schematic NMR spectra")
+      .addToggle((t) => t.setValue(s.nmrPicture).onChange(async (v) => { s.nmrPicture = v; await save(); }));
+    new Setting(containerEl)
+      .setName("Voltammogram convention")
+      .setDesc("IUPAC: positive potentials to the right, oxidation current positive. US: the axis is reversed.")
+      .addDropdown((d) => d.addOptions({ IUPAC: "IUPAC", US: "US (polarographic)" }).setValue(s.cvConvention).onChange(async (v) => { s.cvConvention = v as "IUPAC" | "US"; await save(); }));
+    new Setting(containerEl)
+      .setName("Isotope pattern in HRMS blocks")
+      .addToggle((t) => t.setValue(s.isotopePattern).onChange(async (v) => { s.isotopePattern = v; await save(); }));
+    new Setting(containerEl)
+      .setName("Structures with RDKit")
+      .setDesc("Draws smiles and scheme blocks and runs structure search with the RDKit copy in the plugin folder (no internet).")
+      .addToggle((t) => t.setValue(s.rdkit).onChange(async (v) => { s.rdkit = v; await save(); }));
+
+    new Setting(containerEl).setName("Internet").setHeading();
+    new Setting(containerEl)
+      .setName("Look up DOIs at Crossref")
+      .setDesc("The only feature that goes online: “New literature note from DOI” asks api.crossref.org for the title, authors and journal. Turn off to keep the notebook fully offline; the command then makes a note you fill in by hand.")
+      .addToggle((t) => t.setValue(s.allowCrossref).onChange(async (v) => { s.allowCrossref = v; await save(); }));
 
     new Setting(containerEl).setName("Folders").setHeading();
     const folder = (name: string, key: keyof ChemNotebookSettings) =>
@@ -72,5 +129,6 @@ export class ChemNotebookSettingTab extends PluginSettingTab {
     folder("Literature", "literatureFolder");
     folder("Templates", "templatesFolder");
     folder("Instrument data", "dataFolder");
+    folder("Exports (CSV, BibTeX, SI)", "exportsFolder");
   }
 }

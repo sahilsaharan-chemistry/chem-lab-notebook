@@ -1,9 +1,9 @@
 {
   "id": "chem-notebook",
   "name": "Chem Notebook",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "minAppVersion": "1.5.7",
-  "description": "Chemistry lab notebook tools: numbered experiments from templates, reagent tables, HRMS and elemental analysis, voltammograms and Faradaic efficiency.",
+  "description": "Chemistry lab notebook tools: experiments and board, reagent and solution calculators, NMR, HRMS with isotope patterns, structures and schemes (bundled RDKit), voltammetry, electrolysis, thermochemistry, electron counting, hazards and reference tables. Works offline.",
   "author": "Chem Daily",
   "isDesktopOnly": false
 }

@@ -5,11 +5,13 @@ type: dashboard
 
 New experiment: the flask icon in the left ribbon, or the command palette (Ctrl/Cmd+P) → *Chem Notebook: New experiment*.
 
+Experiment board (drag cards between status columns): the board icon in the ribbon, or *Chem Notebook: Open experiment board*. Table views you can sort and filter: [[Experiments.base|Experiments]], [[Compounds.base|Compounds]].
+
 ## Running and planned
 ```dataview
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", project AS "Project", status AS "Status", date AS "Started"
 FROM "Experiments"
-WHERE type = "experiment" AND (status = "running" OR status = "planned" OR status = "on hold")
+WHERE type = "experiment" AND (status = "running" OR status = "planned" OR status = "analysis" OR status = "on hold")
 SORT status DESC, id DESC
 ```
 
@@ -45,4 +47,12 @@ TABLE WITHOUT ID file.link AS "Project", code AS "Code", started AS "Started", l
 FROM "Projects"
 WHERE type = "project" AND status = "active"
 SORT started DESC
+```
+
+## Papers to read
+```dataview
+TABLE WITHOUT ID file.link AS "Paper", journal AS "Journal", year AS "Year"
+FROM "Literature"
+WHERE type = "paper" AND !read
+SORT year DESC
 ```

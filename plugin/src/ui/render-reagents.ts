@@ -1,4 +1,5 @@
-import { parseReagents, type ReagentRow, type ReagentTable } from "../blocks/reagents.ts";
+import { parseReagents, type ReagentLookup, type ReagentRow, type ReagentTable } from "../blocks/reagents.ts";
+import { summarizeHazards } from "../chem/ghs.ts";
 import { formatAmount, formatEquiv, formatMass, formatMmol, formatMolarMass, formatVolume, sig } from "../chem/units.ts";
 import { appendFormula, blockRoot, copyButton, errorBox } from "./dom.ts";
 
@@ -24,7 +25,7 @@ function noteText(r: ReagentRow): string {
   const notes = [...r.notes];
   if (r.purity < 1) notes.unshift(`${sig(r.purity * 100)} wt%`);
   if (r.molarity !== undefined) notes.unshift(`${sig(r.molarity)} M`);
-  if (r.density !== undefined) notes.unshift(`${r.density} g/mL`);
+  if (r.density !== undefined) notes.unshift(`${r.density} g/mL${r.filled.includes("density") ? "*" : ""}`);
   if (r.role === "product" && r.theoreticalMass !== undefined) {
     notes.unshift(`theor. ${formatMass(r.theoreticalMass)}`);
     if (r.yieldPct !== undefined) notes.unshift(`yield ${r.yieldPct.toFixed(0)}%`);
@@ -42,9 +43,18 @@ export function reagentsMarkdown(t: ReagentTable): string {
   return [head, ...rows].join("\n");
 }
 
-export function renderReagents(source: string, el: HTMLElement): void {
+export interface ReagentContext {
+  lookup?: ReagentLookup;
+  /** Hazard codes of the compound note a row matched. */
+  hazards?: (noteName: string) => string[];
+  /** Draws a link to a note. */
+  link?: (parent: HTMLElement, noteName: string, text: string) => void;
+  pictogram?: (parent: HTMLElement, code: string) => void;
+}
+
+export function renderReagents(source: string, el: HTMLElement, ctx: ReagentContext = {}): void {
   const root = blockRoot(el, "reagents");
-  const t = parseReagents(source);
+  const t = parseReagents(source, ctx.lookup);
   if (t.rows.length === 0) {
     errorBox(root, ["Add one line per reagent, e.g. `bpy | 1.05 equiv`, and a line `scale: 0.50 mmol`."]);
     return;
@@ -66,7 +76,8 @@ export function renderReagents(source: string, el: HTMLElement): void {
   for (const r of t.rows) {
     const tr = body.createEl("tr", { cls: `chem-nb-role-${r.role}` });
     const nameCell = tr.createEl("td", { cls: "chem-nb-name" });
-    nameCell.createSpan({ text: r.name });
+    if (r.note && ctx.link) ctx.link(nameCell, r.note, r.name);
+    else nameCell.createSpan({ text: r.name });
     if (r.role !== "reagent") nameCell.createSpan({ cls: "chem-nb-chip", text: r.role });
     if (r.formula && r.formula !== r.name) {
       const f = nameCell.createDiv({ cls: "chem-nb-sub" });
@@ -91,5 +102,19 @@ export function renderReagents(source: string, el: HTMLElement): void {
   if (t.concentration !== undefined) facts.push(`${sig(t.concentration)} M in ${formatVolume(t.solventVolume!)}`);
   foot.createSpan({ text: facts.join(" · ") });
   copyButton(foot, "Copy table", () => reagentsMarkdown(t));
+  if (t.rows.some((r) => r.filled.length > 0)) {
+    const filled = t.rows.filter((r) => r.filled.length > 0).map((r) => `${r.name}: ${r.filled.join(", ")} from ${r.note ? `the note ${r.note}` : "the built-in liquids list"}`);
+    root.createDiv({ cls: "chem-nb-muted chem-nb-note", text: `Filled in (* in the notes): ${filled.join("; ")}. Write a value in the row to override it.` });
+  }
+  if (ctx.hazards) {
+    const codes = t.rows.flatMap((r) => (r.note ? ctx.hazards!(r.note) : []));
+    if (codes.length) {
+      const s = summarizeHazards(codes);
+      const box = root.createDiv({ cls: "chem-nb-ghs-row chem-nb-ghs-small" });
+      for (const p of s.pictograms) ctx.pictogram?.(box, p);
+      if (s.signal) box.createSpan({ cls: `chem-nb-signal chem-nb-signal-${s.signal.toLowerCase()}`, text: s.signal });
+      box.createSpan({ cls: "chem-nb-muted", text: ` ${s.codes.join(", ")} (from the compound notes)` });
+    }
+  }
   errorBox(root, t.messages);
 }

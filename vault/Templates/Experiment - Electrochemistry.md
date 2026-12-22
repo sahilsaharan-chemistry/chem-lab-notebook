@@ -50,6 +50,11 @@ MeCN | 5 mL | solvent
 ## Referencing
 Record a CV of ferrocene in the same electrolyte (or add it at the end) and put its E½ vs. your reference in `fc:` below; the plot then reads vs Fc⁺/Fc.
 
+```potential
+fc: 0.000 V vs Ag/AgNO3
+-1.50 V vs Ag/AgNO3
+```
+
 ## Cyclic voltammetry
 Export each scan from the potentiostat as text/CSV into `Data/` and list it here (one `file:` line per trace).
 
@@ -63,23 +68,46 @@ fc: 0.000
 peaks: true
 ```
 
-| Scan rate (mV/s) | File | Notes |
-| ---------------- | ---- | ----- |
-| 100 |  |  |
+Scan-rate study (peak currents from the CVs; delete if not needed):
+
+```scanrate
+n: 1
+area: 0.0707 cm2
+conc: 1.0 mM
+v (mV/s) | ipa (µA) | ipc (µA)
+```
 
 ## Controlled-potential electrolysis
 - Potential: — V vs Fc⁺/Fc, time: —, stirring:
-- Charge passed (from the potentiostat):
+- Export the current–time trace to `Data/` and name it below; the charge is integrated from it (or write `charge: 10.0 C` instead of `file:`).
+
+```ca
+file: Data/{{id}} CPE.csv
+substrate: 100 µmol | 2 e
+```
 
 ```faradaic
-charge: 10.0 C
+file: Data/{{id}} CPE.csv
+catalyst: 1.0 µmol
 substrate: 100 µmol | 2 e
 H2 | 2 e | 0 µmol
 Product | 2 e | 0 µmol
 ```
 
 ## Product analysis
-GC/NMR quantification, internal standard, calibration file:
+NMR yield against an internal standard added after electrolysis:
+
+```qnmr
+standard: 1,3,5-trimethoxybenzene | 0.050 mmol | C9H12O3 | 3H | 1.00
+scale: 100 µmol
+Product | 1H | 0.00
+```
+
+```turnover
+catalyst: 1.0 µmol
+time: 3 h
+Product | 0 µmol
+```
 
 ## Conclusion and next steps
 - [ ] 

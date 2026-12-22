@@ -13,6 +13,7 @@
  * Pure logic, no Obsidian imports, so it can be unit-tested.
  */
 import { hillFormula, molarMass, parseFormula, tryParseFormula } from "../chem/formula.ts";
+import { findLiquid } from "../chem/liquids.ts";
 import { parseQuantity, type Quantity, type QuantityKind } from "../chem/units.ts";
 
 export const ROLES = [
@@ -86,9 +87,25 @@ export interface ReagentRow {
   isSolution: boolean;
   theoreticalMass?: number;
   yieldPct?: number;
+  /** Values taken from a compound note or the built-in liquids list. */
+  filled: string[];
+  /** Name of the compound note the row matched. */
+  note?: string;
   notes: string[];
   errors: string[];
 }
+
+/** What a compound note (or another source) knows about a reagent. */
+export interface ReagentInfo {
+  formula?: string;
+  mw?: number;
+  density?: number;
+  molarity?: number;
+  /** Note name, for the link. */
+  source?: string;
+}
+
+export type ReagentLookup = (name: string) => ReagentInfo | undefined;
 
 export interface ReagentTable {
   rows: ReagentRow[];
@@ -109,7 +126,7 @@ function roleOf(cell: string): Role | undefined {
 }
 
 function newRow(line: number, name: string): ReagentRow {
-  return { line, name, role: "reagent", mwFromFormula: false, purity: 1, isSolution: false, notes: [], errors: [] };
+  return { line, name, role: "reagent", mwFromFormula: false, purity: 1, isSolution: false, filled: [], notes: [], errors: [] };
 }
 
 function applyQuantity(row: ReagentRow, q: Quantity, cell: string): void {
@@ -274,7 +291,54 @@ function fillFromMol(row: ReagentRow, mol: number): void {
   }
 }
 
-export function parseReagents(source: string): ReagentTable {
+/** Fills formula, MW, density and concentration from a compound note, then from the liquids list. */
+function fillFromSources(row: ReagentRow, lookup?: ReagentLookup): void {
+  const name = row.name.replace(/^\[\[|\]\]$/g, "").split("|").pop()!.trim();
+  if (row.name.startsWith("[[")) row.name = name;
+  const info = lookup?.(name);
+  if (info) {
+    row.note = info.source ?? name;
+    if (!row.formula && row.mw === undefined && info.formula) {
+      const f = tryParseFormula(info.formula);
+      if (f) {
+        row.formula = hillFormula(f.counts);
+        row.mw = info.mw ?? molarMass(f.counts);
+        row.mwFromFormula = info.mw === undefined;
+        row.filled.push("formula");
+      }
+    }
+    if (row.mw === undefined && info.mw !== undefined) {
+      row.mw = info.mw;
+      row.filled.push("MW");
+    }
+    if (row.density === undefined && row.molarity === undefined && info.density !== undefined) {
+      row.density = info.density;
+      row.filled.push("density");
+    }
+    if (row.molarity === undefined && row.density === undefined && info.molarity !== undefined) {
+      row.molarity = info.molarity;
+      row.filled.push("concentration");
+    }
+  }
+  if (row.role === "solvent") return;
+  const liquid = findLiquid(name);
+  if (!liquid) return;
+  if (!row.formula && row.mw === undefined) {
+    const f = tryParseFormula(liquid.formula);
+    if (f) {
+      row.formula = hillFormula(f.counts);
+      row.mw = molarMass(f.counts);
+      row.mwFromFormula = true;
+      row.filled.push("formula");
+    }
+  }
+  if (row.density === undefined && row.molarity === undefined && row.givenMass === undefined && row.givenMol === undefined) {
+    row.density = liquid.density;
+    row.filled.push("density");
+  }
+}
+
+export function parseReagents(source: string, lookup?: ReagentLookup): ReagentTable {
   const table: ReagentTable = { rows: [], messages: [] };
   let scaleText: string | undefined;
   let volumeText: string | undefined;
@@ -295,6 +359,7 @@ export function parseReagents(source: string): ReagentTable {
     const row = newRow(i + 1, cells[0].trim());
     for (const cell of cells.slice(1)) applyCell(row, cell);
     nameAsFormula(row);
+    fillFromSources(row, lookup);
     table.rows.push(row);
   });
 

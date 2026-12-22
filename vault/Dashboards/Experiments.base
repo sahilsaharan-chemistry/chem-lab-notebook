@@ -1,0 +1,36 @@
+filters:
+  and:
+    - type == "experiment"
+    - '!file.inFolder("Templates")'
+views:
+  - type: table
+    name: All experiments
+    order:
+      - file.name
+      - status
+      - project
+      - date
+      - yield
+    sort:
+      - property: file.name
+        direction: DESC
+  - type: table
+    name: Open
+    filters:
+      and:
+        - status != "done"
+        - status != "failed"
+    order:
+      - file.name
+      - status
+      - project
+      - date
+    groupBy:
+      property: status
+      direction: ASC
+  - type: cards
+    name: Cards
+    order:
+      - file.name
+      - status
+      - project

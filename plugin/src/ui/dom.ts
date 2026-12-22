@@ -48,3 +48,39 @@ export function richText(parent: HTMLElement, text: string): void {
     else if (p) parent.appendText(p);
   }
 }
+
+export type Cell = string | ((td: HTMLTableCellElement) => void);
+
+/** A table with header [label, numeric] pairs; cells are text or a fill function. */
+export function simpleTable(parent: HTMLElement, headers: [string, boolean][], rows: Cell[][], cls = ""): HTMLTableElement {
+  const table = parent.createDiv({ cls: "chem-nb-table-wrap" }).createEl("table", { cls: `chem-nb-table ${cls}`.trim() });
+  const hr = table.createEl("thead").createEl("tr");
+  for (const [h, n] of headers) hr.createEl("th", { text: h, cls: n ? "chem-nb-num" : "" });
+  const tb = table.createEl("tbody");
+  for (const r of rows) {
+    const tr = tb.createEl("tr");
+    r.forEach((c, k) => {
+      const td = tr.createEl("td", { cls: headers[k]?.[1] ? "chem-nb-num" : "" });
+      if (typeof c === "string") td.setText(c);
+      else c(td);
+    });
+  }
+  return table;
+}
+
+/** A label/value grid. */
+export function kvGrid(parent: HTMLElement, rows: [string, string | ((el: HTMLElement) => void)][]): HTMLElement {
+  const grid = parent.createDiv({ cls: "chem-nb-kv" });
+  for (const [k, v] of rows) {
+    grid.createDiv({ cls: "chem-nb-k", text: k });
+    const cell = grid.createDiv({ cls: "chem-nb-v" });
+    if (typeof v === "string") cell.setText(v);
+    else v(cell);
+  }
+  return grid;
+}
+
+/** A muted line for a block that has no data yet (templates), instead of an error. */
+export function hint(parent: HTMLElement, text: string): void {
+  richText(parent.createDiv({ cls: "chem-nb-muted chem-nb-hint" }), text);
+}

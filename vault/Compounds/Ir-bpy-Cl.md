@@ -4,7 +4,7 @@ name: "[Cp*Ir(bpy)Cl]Cl"
 formula: C20H23Cl2IrN2
 mw: 554.54
 cas:
-smiles:
+smiles: "C[C-]1C(C)=C(C)C(C)=C1C.c1ccc(-c2ccccn2)nc1.Cl[Ir+2].[Cl-]"
 state: solid
 storage: desiccator
 location: shelf B2
@@ -25,6 +25,11 @@ aliases:
 [Cp*Ir(bpy)Cl]Cl
 found:
 ```
+
+```smiles
+details: false
+```
+Drawn as separate ions (Cp*⁻, bpy, IrCl²⁺, Cl⁻), the usual way to store organometallics in SMILES; formula and mass are still right.
 
 ## Handling
 - Air-stable yellow solid; store dry.

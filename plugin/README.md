@@ -1,19 +1,21 @@
 # Chem Notebook plugin (source)
 
 The Obsidian plugin bundled with the lab notebook vault in [`../vault`](../vault).
-It adds numbered experiments created from templates, and five code blocks that compute as you type:
-`reagents` (stoichiometry), `formula` (molar mass, elemental analysis), `hrms` (calculated m/z),
-`cv` (voltammograms from potentiostat exports) and `faradaic` (Faradaic efficiency).
-How to use them is described in the vault's `Start here.md`.
+It adds numbered experiments created from templates, an experiment board, structure search, exports
+(CSV, BibTeX, compiled SI) and these code blocks, which compute as you type:
+`reagents`, `solution`, `smiles`, `structure`, `scheme`, `nmr`, `qnmr`, `hrms`, `formula`, `tlc`, `plot`
+(`spectrum`), `cv`, `scanrate`, `potential`, `ca`, `faradaic`, `turnover`, `calibration`, `thermo`,
+`electrons`, `screen`, `hazards` and `chemref`.
+How to use them is described in the vault's `Start here.md`; `Reference/Block gallery.md` shows each one.
 
 ## Layout
 
 | Path | What |
 | ---- | ---- |
-| `src/chem/` | formula parser, atomic data, HRMS ions, units. No Obsidian imports. |
+| `src/chem/` | formula parser, element and isotope data, HRMS ions and isotope patterns, NMR solvent data, liquids, ligands, GHS, statistics, m/z matching, units. No Obsidian imports. |
 | `src/blocks/` | parsing and arithmetic of each code block. No Obsidian imports. |
-| `src/notes/` | template filling, experiment IDs, file names, Crossref metadata. No Obsidian imports. |
-| `src/ui/` | rendering of the blocks and the dialogs (uses the Obsidian API). |
+| `src/notes/` | template filling, experiment IDs, file names, Crossref metadata, CSV/BibTeX/SI export. No Obsidian imports. |
+| `src/ui/` | rendering of the blocks (`chart.ts` is the shared SVG chart), the board view, dialogs and the RDKit loader (uses the Obsidian API). |
 | `src/main.ts` | commands, settings, note creation. |
 | `test/` | unit tests for everything in `chem/`, `blocks/` and `notes/`. |
 | `scripts/` | build, element-table generator, example-data generator. |
@@ -36,6 +38,14 @@ Commit the rebuilt `main.js` together with the source change; CI fails when they
   [molmass](https://pypi.org/project/molmass/) element table: IUPAC standard atomic weights (the
   conventional value for elements IUPAC gives as an interval) and the mass of each element's most
   abundant isotope. Regenerate with `pip install molmass && python scripts/gen_elements.py src/chem/elements.ts`.
-- The example voltammograms in `vault/Data/` are simulated by `scripts/make_example_cv.py`
-  (finite-difference diffusion, reversible one-electron couple). They are labeled as simulated
-  in the files and in the notes that plot them.
+- Isotope masses and abundances (for `hrms` patterns), electron configurations, electronegativities and
+  oxidation states come from the same molmass table.
+- NMR solvent and impurity shifts: Fulmer et al., *Organometallics* 2010, 29, 2176. Reference electrodes and
+  Fc⁺/Fc in MeCN: Pavlishchuk & Addison, *Inorg. Chim. Acta* 2000, 298, 97. Hydricity relations:
+  Wiedner et al., *Chem. Rev.* 2016, 116, 8655; E°(H⁺/H₂) in MeCN: Roberts & Bullock, *Inorg. Chem.* 2013, 52, 3823.
+- RDKit (`vault/.obsidian/plugins/chem-notebook/rdkit/`) is the unmodified MinimalLib build from the npm package
+  `@rdkit/rdkit` 2026.9.3, BSD 3-Clause. It is loaded from the vault with no network access. The build script does
+  not touch it; to update it, replace `RDKit_minimal.js` and `RDKit_minimal.wasm`.
+- The example data in `vault/Data/` are simulated by `scripts/make_example_cv.py` (finite-difference diffusion,
+  reversible one-electron couple) and `scripts/make_example_data.py` (electrolysis trace, UV-vis spectrum).
+  They are labeled as simulated in the files and in the notes that plot them.

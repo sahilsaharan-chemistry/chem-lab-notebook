@@ -29,18 +29,29 @@ aliases:
 > [!abstract] Aim
 > Make the bipyridine complex [[Ir-bpy-Cl]] from the chloride-bridged dimer for the electrochemistry in [[EX-002]] and [[EX-003]].
 
+## Scheme
+```scheme
+c1ccc(-c2ccccn2)nc1 >> C[C-]1C(C)=C(C)C(C)=C1C.c1ccc(-c2ccccn2)nc1.Cl[Ir+2].[Cl-]
+above: ½ [Cp*IrCl2]2
+below: MeOH, rt, 2 h, 83%
+size: 120
+```
+
 ## Reagents
 ```reagents
 scale: 0.50 mmol
 [Cp*IrCl2]2 | 0.5 equiv
-bpy | 1.05 equiv
+[[2,2'-Bipyridine|bpy]] | 1.05 equiv
 MeOH | 10 mL | solvent
 [Cp*Ir(bpy)Cl]Cl | product | 230 mg
 ```
 
-> [!warning] Hazards and controls
-> - Iridium compounds: avoid skin contact and dust; weigh in the fume hood.
-> - Methanol: flammable and toxic; Et₂O for precipitation is highly flammable (no hot plates nearby).
+```hazards
+Methanol | H225, H301, H311, H331, H370
+Diethyl ether | H224, H302, H336, EUH019, EUH066
+[[2,2'-Bipyridine]]
+ppe: nitrile gloves, goggles; weigh the iridium dimer in the fume hood; no hot plates near the ether
+```
 
 ## Procedure
 1. [Cp*IrCl2]2 (199 mg, 0.250 mmol) and bpy (82.0 mg, 0.525 mmol) were weighed into a 25 mL round-bottom flask with a stir bar.
@@ -57,7 +68,17 @@ MeOH | 10 mL | solvent
 | 12:10 | concentrated, Et₂O added, yellow precipitate |
 
 ## Characterization
-- ¹H NMR (400 MHz, CD₃OD) δ 9.02 (d, 2H), 8.64 (d, 2H), 8.31 (td, 2H), 7.86 (ddd, 2H), 1.72 (s, 15H).
+```nmr
+nucleus: 1H
+freq: 400
+solvent: CD3OD
+formula: C20H23ClIrN2
+9.02 | d | 5.6 | 2H | bpy H6
+8.64 | d | 8.0 | 2H | bpy H3
+8.31 | td | 7.9, 1.4 | 2H | bpy H4
+7.86 | ddd | 7.4, 5.6, 1.2 | 2H | bpy H5
+1.72 | s | | 15H | Cp*
+```
 
 ```hrms
 formula: [Cp*Ir(bpy)Cl]Cl

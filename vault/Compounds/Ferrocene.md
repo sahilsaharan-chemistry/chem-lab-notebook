@@ -10,9 +10,7 @@ storage: shelf
 location: shelf A1
 amount: 5 g
 supplier:
-hazards:
-  - flammable solid
-  - harmful if swallowed
+hazards: [H228, H302, H411]
 tags:
   - compound
   - example
@@ -22,6 +20,9 @@ tags:
 ```formula
 FeCp2
 found:
+```
+
+```hazards
 ```
 
 ## Handling

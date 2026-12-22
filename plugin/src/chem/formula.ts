@@ -89,6 +89,10 @@ export const ABBREVIATIONS: Record<string, string> = {
   BArF: "C32H12BF24",
   BArF4: "C32H12BF24",
   BArF24: "C32H12BF24",
+  ppy: "C11H8N",
+  pz: "C3H3N2",
+  // tetra-n-butylammonium salts: TBAPF6, TBABF4, TBAClO4
+  TBA: "C16H36N",
   // solvents, bases and reagents commonly written as abbreviations
   THF: "C4H8O",
   thf: "C4H8O",

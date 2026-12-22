@@ -57,6 +57,27 @@ label: electrolyte only (simulated)
 reference: Ag/AgNO3
 ```
 
+## Scan-rate study
+Peak currents read from CVs at five scan rates (**simulated** values from the Randles–Ševčík equation with D = 2.4 × 10⁻⁵ cm²/s, plus 1% scatter).
+
+```scanrate
+n: 1
+area: 0.0707 cm2
+conc: 1.0 mM
+v (mV/s) | ipa (µA) | ipc (µA)
+25 | 14.9 | -14.6
+50 | 20.6 | -20.2
+100 | 29.4 | -28.8
+200 | 42.1 | -41.3
+400 | 58.4 | -57.3
+```
+
+## Converting potentials
+```potential
+fc: 0.090 V vs Ag/AgNO3
+-1.60 V vs Ag/AgNO3
+```
+
 ## Result
 E½(Fc⁺/Fc) = +0.090 V vs Ag/AgNO₃, ΔEp = 71 mV (reversible, close to the 59 mV ideal once uncompensated resistance is included). Use `fc: 0.090` in later `cv` blocks.
 

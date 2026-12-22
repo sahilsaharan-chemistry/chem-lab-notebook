@@ -1,0 +1,27 @@
+filters:
+  and:
+    - type == "compound"
+    - '!file.inFolder("Templates")'
+views:
+  - type: table
+    name: Inventory
+    order:
+      - file.name
+      - formula
+      - mw
+      - amount
+      - location
+      - storage
+      - hazards
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: By location
+    order:
+      - file.name
+      - amount
+      - state
+    groupBy:
+      property: location
+      direction: ASC

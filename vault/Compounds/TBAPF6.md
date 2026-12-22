@@ -4,14 +4,13 @@ name: "[nBu4N][PF6]"
 formula: C16H36F6NP
 mw: 387.44
 cas: 3109-63-5
-smiles:
+smiles: "CCCC[N+](CCCC)(CCCC)CCCC.F[P-](F)(F)(F)(F)F"
 state: solid
 storage: glovebox
 location: glovebox, shelf 2
 amount: 25 g
 supplier:
-hazards:
-  - irritant
+hazards: [H315, H319, H335]
 tags:
   - compound
   - example
@@ -24,6 +23,12 @@ aliases:
 ```formula
 [nBu4N][PF6]
 found:
+```
+
+```smiles
+```
+
+```hazards
 ```
 
 ## Handling

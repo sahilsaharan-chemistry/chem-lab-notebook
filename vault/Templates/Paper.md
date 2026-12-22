@@ -5,6 +5,9 @@ title: "{{title}}"
 authors: "{{authors}}"
 journal: "{{journal}}"
 year: "{{year}}"
+volume: "{{volume}}"
+issue: "{{issue}}"
+pages: "{{pages}}"
 read: false
 tags:
   - paper
