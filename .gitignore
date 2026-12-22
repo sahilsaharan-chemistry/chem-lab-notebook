@@ -1,0 +1,10 @@
+# per-user Obsidian state
+vault/.obsidian/workspace*.json
+vault/.obsidian/graph.json
+vault/.trash/
+.DS_Store
+
+# plugin build tooling
+plugin/node_modules/
+plugin/dist/
+__pycache__/
