@@ -8,3 +8,7 @@ vault/.trash/
 plugin/node_modules/
 plugin/dist/
 __pycache__/
+
+# website build tooling
+web/node_modules/
+web/dist/

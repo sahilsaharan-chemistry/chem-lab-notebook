@@ -39,5 +39,5 @@ def write(name, header, rows, what, fmt):
     print(path, len(rows))
 
 
-write("EX-003 CPE current (simulated).csv", "Time/s, Current/mA", cpe(), "electrolysis at -1.60 V vs Ag/AgNO3, 3 h", "{:.0f}, {:.4f}")
+write("EX-1-003 CPE current (simulated).csv", "Time/s, Current/mA", cpe(), "electrolysis at -1.60 V vs Ag/AgNO3, 3 h", "{:.0f}, {:.4f}")
 write("UV-vis Ir-bpy-Cl in MeCN (simulated).csv", "Wavelength/nm, Absorbance", uvvis(), "50 uM, 1 cm cell", "{:.0f}, {:.4f}")

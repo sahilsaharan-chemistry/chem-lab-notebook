@@ -2,6 +2,8 @@
 type: experiment
 kind: general
 id: "{{id}}"
+notebook: "{{notebook}}"
+page: "{{page}}"
 title: "{{title}}"
 date: "{{date}}"
 author: "{{author}}"

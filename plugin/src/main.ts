@@ -4,6 +4,11 @@ import { codesFromProperty } from "./blocks/hazards.ts";
 import { hillFormula, molarMass, tryParseFormula } from "./chem/formula.ts";
 import { formatMolarMass } from "./chem/units.ts";
 import { bibtex, retitleHeading, siText, stripFrontmatter, toCsv } from "./notes/export.ts";
+import { ActivityLog } from "./activity-log.ts";
+import { buildWeek, type NoteInfo } from "./notes/activity.ts";
+import { type Checkin, checkinNote, DEFAULT_WEEKLY_EMAIL, dayLines, emailSubject, fillWeekly, isoDay, parseCheckin, weekOfDay, weeklyVars, type Window } from "./notes/weekly.ts";
+import { WEEK_VIEW, WeekView } from "./ui/week.ts";
+import { nextNotebook, nextPage, notebookName, type PageRef, pageId, pageOf, parsePageQuery } from "./notes/numbering.ts";
 import { cleanDoi, clockTime, crossrefVars, isoDate, nextId, paperFileName, renderTemplate, safeFileName, type Vars } from "./notes/template.ts";
 import { ChemNotebookSettingTab, type ChemNotebookSettings, DEFAULT_SETTINGS } from "./settings.ts";
 import { BOARD_VIEW, BoardView } from "./ui/board.ts";
@@ -30,6 +35,8 @@ const FALLBACK_TEMPLATES: Record<string, string> = {
   compound: "---\ntype: compound\nname: {{title}}\nformula: {{formula}}\nmw: {{mw}}\nsmiles: {{smiles}}\ninchikey: {{inchikey}}\ncas: {{cas}}\ntags:\n  - compound\n---\n# {{title}}\n",
   paper: "---\ntype: paper\ndoi: {{doi}}\ntitle: {{title}}\nauthors: {{authors}}\njournal: {{journal}}\nyear: {{year}}\ntags:\n  - paper\n---\n# {{title}}\n\n{{citation}}\n",
   note: "---\ntype: {{kind}}\ndate: {{date}}\nauthor: {{author}}\ntags:\n  - {{kind}}\n---\n# {{title}}\n",
+  notebook:
+    "---\ntype: notebook\nnotebook: {{notebook}}\nstarted: {{date}}\nauthor: {{author}}\ndescription: {{description}}\ntags:\n  - notebook\n---\n# {{title}}\n\n```dataview\nTABLE WITHOUT ID page AS \"Page\", link(file.path, id) AS \"ID\", title AS \"Title\", date AS \"Date\", status AS \"Status\"\nFROM \"{{experiments_folder}}\"\nWHERE type = \"experiment\" AND notebook = this.notebook\nSORT page ASC\n```\n",
 };
 
 const SNIPPETS: Record<string, { name: string; text: string }> = {
@@ -82,6 +89,7 @@ const DATA_EXT = /\.(csv|txt|dat|tsv|asc|mpt)$/i;
 
 export default class ChemNotebookPlugin extends Plugin {
   settings: ChemNotebookSettings = { ...DEFAULT_SETTINGS };
+  activity!: ActivityLog;
 
   get pluginDir(): string {
     return this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
@@ -93,14 +101,27 @@ export default class ChemNotebookPlugin extends Plugin {
     this.registerBlocks();
     this.registerView(BOARD_VIEW, (leaf) => new BoardView(leaf, { statuses: () => this.statuses(), experiments: () => this.experimentFiles() }));
 
+    this.registerView(WEEK_VIEW, (leaf) => new WeekView(leaf, this.weekHost()));
+    this.activity = new ActivityLog(this.app, () => this.settings.activityLog, (path) => this.isLogExcluded(path));
+    this.app.workspace.onLayoutReady(() => {
+      this.activity.start((unsub) => this.register(unsub));
+      this.remindCheckin();
+    });
+
     this.addRibbonIcon("flask-conical", "New experiment", () => this.newExperiment());
     this.addRibbonIcon("kanban-square", "Experiment board", () => this.openBoard());
+    this.addRibbonIcon("calendar-check", "Daily check-in and weekly update", () => this.openWeek());
     this.addCommand({ id: "new-experiment", name: "New experiment", callback: () => this.newExperiment() });
     this.addCommand({ id: "new-project", name: "New project", callback: () => this.newProject() });
     this.addCommand({ id: "new-compound", name: "New compound", callback: () => this.newCompound() });
     this.addCommand({ id: "new-paper", name: "New literature note from DOI", callback: () => this.newPaper() });
     this.addCommand({ id: "new-from-template", name: "New note from template (meeting, protocol, instrument…)", callback: () => this.newFromTemplate() });
     this.addCommand({ id: "open-board", name: "Open experiment board", callback: () => this.openBoard() });
+    this.addCommand({ id: "daily-checkin", name: "Daily check-in (questions for the weekly update)", callback: () => this.openWeek() });
+    this.addCommand({ id: "weekly-update", name: "Write the weekly update email", callback: () => this.openWeek() });
+    this.addCommand({ id: "new-notebook", name: "Start a new notebook (pages start again at 1)", callback: () => this.startNotebook() });
+    this.addCommand({ id: "goto-page", name: "Go to notebook page…", callback: () => this.gotoPage() });
+    this.addCommand({ id: "open-notebook", name: "Open the contents of the current notebook", callback: () => void this.openNotebookContents(this.settings.notebook) });
     this.addCommand({
       id: "molar-mass",
       name: "Molar mass calculator",
@@ -295,13 +316,123 @@ export default class ChemNotebookPlugin extends Plugin {
   }
 
   private nextExperimentId(): string {
+    return this.allocate().id;
+  }
+
+  /** Notebook pages in use (from the experiments' notebook/page properties or IDs). */
+  usedPages(): PageRef[] {
+    const out: PageRef[] = [];
+    for (const f of this.experimentFiles()) {
+      const p = pageOf(this.app.metadataCache.getFileCache(f)?.frontmatter, f.basename);
+      if (p) out.push(p);
+    }
+    return out;
+  }
+
+  /** Notebook numbers that have a contents note. */
+  private notebookNotes(): Map<number, TFile> {
+    const out = new Map<number, TFile>();
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      const n = typeof fm?.notebook === "number" ? fm.notebook : parseInt(String(fm?.notebook ?? ""), 10);
+      if (fm?.type === "notebook" && n > 0 && !f.path.startsWith(normalizePath(this.settings.templatesFolder) + "/")) out.set(n, f);
+    }
+    return out;
+  }
+
+  /** The ID, folder and (with notebook numbering) notebook and page of the next experiment. */
+  private allocate(project = ""): { id: string; folder: string; notebook?: number; page?: number; newNotebook?: boolean } {
+    const s = this.settings;
+    if (s.numbering === "notebook") {
+      const next = nextPage(this.usedPages(), s.notebook, s.pagesPerNotebook);
+      return { id: pageId(s.idPrefix, next.notebook, next.page, s.idDigits), folder: `${s.experimentsFolder}/${notebookName(next.notebook)}`, notebook: next.notebook, page: next.page, newNotebook: next.newNotebook };
+    }
     const ids: string[] = [];
     for (const f of this.app.vault.getMarkdownFiles()) {
       ids.push(f.basename);
       const id = this.app.metadataCache.getFileCache(f)?.frontmatter?.id;
       if (typeof id === "string") ids.push(id);
     }
-    return nextId(ids, this.settings.idPrefix, this.settings.idDigits);
+    const folder = s.folderPerProject && project ? `${s.experimentsFolder}/${safeFileName(project)}` : s.experimentsFolder;
+    return { id: nextId(ids, s.idPrefix, s.idDigits), folder };
+  }
+
+  /** Writes notebook and page into a new experiment and makes sure its notebook has a contents note. */
+  private async placeOnPage(file: TFile, slot: { notebook?: number; page?: number; newNotebook?: boolean }): Promise<void> {
+    await this.app.fileManager.processFrontMatter(file, (m) => {
+      if (slot.notebook && slot.page) {
+        m.notebook = slot.notebook;
+        m.page = slot.page;
+      } else {
+        if (m.notebook === "" || m.notebook === null) delete m.notebook;
+        if (m.page === "" || m.page === null) delete m.page;
+      }
+    });
+    if (!slot.notebook) return;
+    if (slot.notebook !== this.settings.notebook) {
+      this.settings.notebook = slot.notebook;
+      await this.saveSettings();
+    }
+    if (!this.notebookNotes().has(slot.notebook)) await this.createNotebookContents(slot.notebook, "", false);
+    if (slot.newNotebook) new Notice(`Notebook ${slot.notebook - 1} is full (${this.settings.pagesPerNotebook} pages); started ${notebookName(slot.notebook)}`);
+  }
+
+  private async createNotebookContents(n: number, description: string, open: boolean): Promise<TFile> {
+    const template = await this.readTemplate("Notebook", "notebook");
+    const vars: Vars = { ...this.baseVars(), notebook: String(n), title: notebookName(n), description, experiments_folder: this.settings.experimentsFolder };
+    const folder = `${this.settings.experimentsFolder}/${notebookName(n)}`;
+    const file = await this.app.vault.create(await this.uniquePath(folder, notebookName(n)), renderTemplate(template, vars));
+    await this.app.fileManager.processFrontMatter(file, (m) => {
+      m.notebook = n;
+    });
+    if (open) await this.app.workspace.getLeaf(false).openFile(file);
+    return file;
+  }
+
+  private async openNotebookContents(n: number): Promise<void> {
+    const f = this.notebookNotes().get(n) ?? (await this.createNotebookContents(n, "", false));
+    await this.app.workspace.getLeaf(false).openFile(f);
+  }
+
+  startNotebook(): void {
+    const n = nextNotebook(this.usedPages(), this.settings.notebook, [...this.notebookNotes().keys()]);
+    new FieldsModal(
+      this.app,
+      `Start ${notebookName(n)}`,
+      [{ key: "description", name: "What it is for (optional)", placeholder: "e.g. Ir hydrides, year 2", desc: `New experiments then become pages ${this.settings.idPrefix}-${n}-${"1".padStart(this.settings.idDigits, "0")}, ${this.settings.idPrefix}-${n}-${"2".padStart(this.settings.idDigits, "0")}, … in ${this.settings.experimentsFolder}/${notebookName(n)}/.` }],
+      "Start notebook",
+      async (v) => {
+        try {
+          this.settings.numbering = "notebook";
+          this.settings.notebook = n;
+          await this.saveSettings();
+          await this.createNotebookContents(n, v.description?.trim() ?? "", true);
+          new Notice(`${notebookName(n)} started`);
+        } catch (e) {
+          new Notice(`Could not start the notebook: ${(e as Error).message}`);
+        }
+      },
+    ).open();
+  }
+
+  gotoPage(): void {
+    new FieldsModal(
+      this.app,
+      "Go to notebook page",
+      [{ key: "q", name: "Notebook and page", placeholder: `e.g. ${this.settings.notebook}-12`, desc: "Notebook, then page: 3-47, 3.47 or an ID like SS-3-047. A notebook number alone opens its contents." }],
+      "Open",
+      async (v) => {
+        const q = v.q?.trim() ?? "";
+        if (/^\d+$/.test(q)) return this.openNotebookContents(parseInt(q, 10));
+        const want = parsePageQuery(q);
+        const hit = want && this.experimentFiles().find((f) => {
+          const p = pageOf(this.app.metadataCache.getFileCache(f)?.frontmatter, f.basename);
+          return p?.notebook === want.notebook && p.page === want.page;
+        });
+        if (hit) await this.app.workspace.getLeaf(false).openFile(hit);
+        else new Notice(want ? `No page ${want.page} in notebook ${want.notebook} yet` : "Type the notebook and page, e.g. 3-47");
+      },
+    ).open();
   }
 
   private async ensureFolder(path: string): Promise<void> {
@@ -358,6 +489,159 @@ export default class ChemNotebookPlugin extends Plugin {
     return names.length ? names : ["Experiment"];
   }
 
+  // ---- check-ins and weekly update ---------------------------------------
+
+  onunload(): void {
+    void this.activity?.flush();
+  }
+
+  private isLogExcluded(path: string): boolean {
+    const under = (folder: string) => path.startsWith(normalizePath(folder) + "/");
+    return under(this.settings.templatesFolder) || under(this.settings.checkinsFolder) || under(this.settings.reportsFolder) || under(this.settings.exportsFolder);
+  }
+
+  async openWeek(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(WEEK_VIEW)[0];
+    const leaf = existing ?? this.app.workspace.getLeaf("tab");
+    if (!existing) await leaf.setViewState({ type: WEEK_VIEW, active: true });
+    this.app.workspace.revealLeaf(leaf);
+  }
+
+  checkinPath(day: string): string {
+    return normalizePath(`${this.settings.checkinsFolder}/${day}.md`);
+  }
+
+  /** True when today's check-in is not answered yet. */
+  needsCheckin(): boolean {
+    return !this.app.vault.getAbstractFileByPath(this.checkinPath(isoDay(new Date())));
+  }
+
+  /** In Obsidian: a notice once a day. The website shows its own banner. */
+  private remindCheckin(): void {
+    if (!this.settings.checkinReminder || (this.app as unknown as { isWebApp?: boolean }).isWebApp || !this.needsCheckin()) return;
+    const key = `chem-notebook-reminded-${this.app.vault.getName()}`;
+    const today = isoDay(new Date());
+    if (window.localStorage.getItem(key) === today) return;
+    window.localStorage.setItem(key, today);
+    const n = new Notice("Daily check-in: 5 quick questions for your weekly update. Click to answer.", 15000);
+    n.noticeEl.addEventListener("click", () => void this.openWeek());
+  }
+
+  private noteInfos(): NoteInfo[] {
+    const out: NoteInfo[] = [];
+    for (const f of this.app.vault.getFiles()) {
+      if (this.isLogExcluded(f.path)) continue;
+      const fm = f.extension === "md" ? this.app.metadataCache.getFileCache(f)?.frontmatter : undefined;
+      // the example pages that come with the notebook are not your work
+      if (Array.isArray(fm?.tags) && fm.tags.includes("example")) continue;
+      const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
+      const page = pageOf(fm, f.basename);
+      out.push({
+        path: f.path,
+        type: str(fm?.type),
+        id: str(fm?.id),
+        title: str(fm?.title) ?? (f.extension === "md" ? f.basename : f.name),
+        notebook: page?.notebook,
+        page: page?.page,
+        status: str(fm?.status),
+        project: str(fm?.project),
+        date: str(fm?.date),
+        completed: str(fm?.completed),
+        yield: fm?.yield,
+        mtime: f.stat.mtime,
+      });
+    }
+    return out;
+  }
+
+  private async weekReport(w: Window) {
+    const events = await this.activity.read(w.from, w.to);
+    const data = normalizePath(this.settings.dataFolder) + "/";
+    return buildWeek(events, this.noteInfos(), w.from, w.to, (p) => p.startsWith(data) || !/\.(md|base)$/.test(p));
+  }
+
+  private async readCheckinFile(day: string): Promise<Checkin | null> {
+    const f = this.app.vault.getAbstractFileByPath(this.checkinPath(day));
+    return f instanceof TFile ? parseCheckin(await this.app.vault.read(f), day) : null;
+  }
+
+  private weekHost() {
+    const s = this.settings;
+    return {
+      endDay: () => s.weekEndDay,
+      endHour: () => s.weekEndHour,
+      supervisorEmail: () => s.supervisorEmail,
+      checkinFile: (day: string) => {
+        const f = this.app.vault.getAbstractFileByPath(this.checkinPath(day));
+        return f instanceof TFile ? f : null;
+      },
+      readCheckin: (day: string) => this.readCheckinFile(day),
+      lastCheckinBefore: async (day: string) => {
+        const prefix = normalizePath(s.checkinsFolder) + "/";
+        const days = this.app.vault
+          .getMarkdownFiles()
+          .filter((f) => f.path.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}$/.test(f.basename) && f.basename < day)
+          .map((f) => f.basename)
+          .sort();
+        return days.length ? this.readCheckinFile(days[days.length - 1]) : null;
+      },
+      saveCheckin: async (c: Checkin) => {
+        const text = checkinNote(c, weekOfDay(c.date, s.weekEndDay, s.weekEndHour));
+        const path = this.checkinPath(c.date);
+        const f = this.app.vault.getAbstractFileByPath(path);
+        if (f instanceof TFile) {
+          await this.app.vault.modify(f, text);
+          return f;
+        }
+        await this.ensureFolder(s.checkinsFolder);
+        return this.app.vault.create(path, text);
+      },
+      todayLines: async () => {
+        const from = new Date();
+        from.setHours(0, 0, 0, 0);
+        const to = new Date(from);
+        to.setDate(to.getDate() + 1);
+        return dayLines(await this.weekReport({ from, to }));
+      },
+      writeWeekly: (w: Window) => this.writeWeekly(w),
+      saveWeeklyText: async (file: TFile, text: string) => {
+        const old = await this.app.vault.read(file);
+        const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(old)?.[0] ?? "";
+        await this.app.vault.modify(file, fm + text);
+      },
+      openFile: (file: TFile) => this.app.workspace.getLeaf(false).openFile(file),
+    };
+  }
+
+  /** Writes the weekly update for a week into Reports/ and returns the email text. */
+  async writeWeekly(w: Window): Promise<{ file: TFile; text: string; subject: string }> {
+    const s = this.settings;
+    const checkins: Checkin[] = [];
+    const prefix = normalizePath(s.checkinsFolder) + "/";
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!f.path.startsWith(prefix) || !/^\d{4}-\d{2}-\d{2}$/.test(f.basename)) continue;
+      const wk = weekOfDay(f.basename, s.weekEndDay, s.weekEndHour);
+      if (wk.to.getTime() === w.to.getTime()) checkins.push(parseCheckin(await this.app.vault.read(f), f.basename));
+    }
+    const report = await this.weekReport(w);
+    const name = s.signature || s.author;
+    const vars = weeklyVars(checkins, report, { supervisor: s.supervisorName, name }, w);
+    const tf = this.app.vault.getAbstractFileByPath(normalizePath(`${s.templatesFolder}/Weekly update.md`));
+    const template = tf instanceof TFile ? await this.app.vault.read(tf) : DEFAULT_WEEKLY_EMAIL;
+    const text = fillWeekly(template, vars);
+    const subject = emailSubject(w, name);
+    const end = isoDay(w.to);
+    const fm = `---\ntype: report\nkind: weekly-update\nweek_ending: ${end}\ncheckins: ${checkins.length}\ntags:\n  - report\n---\n`;
+    const path = normalizePath(`${s.reportsFolder}/Weekly update ${end}.md`);
+    let file = this.app.vault.getAbstractFileByPath(path);
+    if (file instanceof TFile) await this.app.vault.modify(file, fm + text);
+    else {
+      await this.ensureFolder(s.reportsFolder);
+      file = await this.app.vault.create(path, fm + text);
+    }
+    return { file: file as TFile, text, subject };
+  }
+
   // ---- commands ----------------------------------------------------------
 
   async openBoard(): Promise<void> {
@@ -385,19 +669,20 @@ export default class ChemNotebookPlugin extends Plugin {
       () => this.nextExperimentId(),
       async (input) => {
         try {
-          const id = this.nextExperimentId();
+          const slot = this.allocate(input.project);
+          const id = slot.id;
           const template = await this.readTemplate(input.template, "experiment");
-          const folder = this.settings.folderPerProject && input.project
-            ? `${this.settings.experimentsFolder}/${safeFileName(input.project)}`
-            : this.settings.experimentsFolder;
           const vars: Vars = {
             ...this.baseVars(),
             id,
             title: input.title,
             project: input.project ? `[[${input.project}]]` : "",
             project_name: input.project,
+            notebook: slot.notebook ? String(slot.notebook) : "",
+            page: slot.page ? String(slot.page) : "",
           };
-          await this.createNote(folder, safeFileName(`${id} ${input.title}`), template, vars);
+          const file = await this.createNote(slot.folder, safeFileName(`${id} ${input.title}`), template, vars);
+          await this.placeOnPage(file, slot);
         } catch (e) {
           new Notice(`Could not create the experiment: ${(e as Error).message}`);
         }
@@ -417,12 +702,14 @@ export default class ChemNotebookPlugin extends Plugin {
       "Create copy",
       async (v) => {
         try {
-          const id = this.nextExperimentId();
+          const project = String(fm.project ?? "").replace(/^\[\[|\]\]$/g, "").split("|")[0];
+          const slot = this.allocate(project);
+          const id = slot.id;
           const title = v.title?.trim() || `${oldTitle} (repeat)`;
           const text = await this.app.vault.read(file);
           const fmBlock = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text)?.[0] ?? "";
           const body = retitleHeading(stripFrontmatter(text), oldId, id, title);
-          const folder = file.parent?.path ?? this.settings.experimentsFolder;
+          const folder = slot.notebook ? slot.folder : (file.parent?.path ?? this.settings.experimentsFolder);
           const copy = await this.app.vault.create(await this.uniquePath(folder, safeFileName(`${id} ${title}`)), fmBlock + body);
           await this.app.fileManager.processFrontMatter(copy, (m) => {
             m.id = id;
@@ -434,6 +721,7 @@ export default class ChemNotebookPlugin extends Plugin {
             delete m.completed;
             delete m.yield;
           });
+          await this.placeOnPage(copy, slot);
           await this.app.workspace.getLeaf(false).openFile(copy);
         } catch (e) {
           new Notice(`Could not copy the experiment: ${(e as Error).message}`);

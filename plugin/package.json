@@ -1,6 +1,6 @@
 {
   "name": "chem-notebook-plugin",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Obsidian plugin for the chemistry lab notebook vault: experiments, reagent tables, NMR, HRMS, structures (RDKit), voltammetry, electrolysis, thermochemistry and more.",
   "type": "module",

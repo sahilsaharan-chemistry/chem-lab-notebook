@@ -9,7 +9,7 @@ state: solid
 storage: desiccator
 location: shelf B2
 amount: 230 mg
-supplier: made in EX-001
+supplier: made in EX-1-001
 hazards: []
 tags:
   - compound
@@ -35,12 +35,12 @@ Drawn as separate ions (Cp*⁻, bpy, IrCl²⁺, Cl⁻), the usual way to store o
 - Air-stable yellow solid; store dry.
 
 ## Characterization
-- See [[EX-001]].
+- See [[EX-1-001]].
 
 ## Made or used in
 ```dataview
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", status AS "Status", yield AS "Yield (%)"
 FROM [[]]
 WHERE type = "experiment"
-SORT id DESC
+SORT notebook DESC, page DESC, id DESC
 ```

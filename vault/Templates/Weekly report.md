@@ -16,7 +16,7 @@ Three sentences: what worked, what didn't, what's next.
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", status AS "Status", yield AS "Yield (%)", fe_percent AS "FE (%)"
 FROM "Experiments"
 WHERE type = "experiment" AND date >= date(today) - dur(7 days)
-SORT id ASC
+SORT notebook ASC, page ASC, id ASC
 ```
 
 ## Finished this week

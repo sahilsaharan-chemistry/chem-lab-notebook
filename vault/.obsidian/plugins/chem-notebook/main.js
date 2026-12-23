@@ -24,7 +24,7 @@ __export(main_exports, {
   default: () => ChemNotebookPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian10 = require("obsidian");
+var import_obsidian12 = require("obsidian");
 
 // src/chem/ghs.ts
 var H_STATEMENTS = {
@@ -1168,7 +1168,7 @@ function checkNmr(spec) {
 }
 function schematicSpectrum(spec, points = 3e3) {
   const freq = spec.freq ?? 400;
-  const lines = [];
+  const lines2 = [];
   const isProton = /^1H/.test(spec.nucleus);
   for (const p of spec.peaks) {
     if (!Number.isFinite(p.shift)) continue;
@@ -1179,7 +1179,7 @@ function schematicSpectrum(spec, points = 3e3) {
       const lo2 = p.shiftLow ?? p.shift;
       const k = 7;
       const width = Math.max((hi2 - lo2) / k, 6 / freq);
-      for (let i = 0; i < k; i++) lines.push({ ppm: lo2 + (hi2 - lo2) * (i + 0.5) / k, h: area / k, w: width * freq * 0.7 });
+      for (let i = 0; i < k; i++) lines2.push({ ppm: lo2 + (hi2 - lo2) * (i + 0.5) / k, h: area / k, w: width * freq * 0.7 });
       continue;
     }
     let sticks = [{ off: 0, h: area }];
@@ -1197,11 +1197,11 @@ function schematicSpectrum(spec, points = 3e3) {
       sticks = next;
     });
     const broad = /br/i.test(p.mult ?? "");
-    for (const s of sticks) lines.push({ ppm: p.shift + s.off / freq, h: s.h, w: broad ? 8 : 1.2 });
+    for (const s of sticks) lines2.push({ ppm: p.shift + s.off / freq, h: s.h, w: broad ? 8 : 1.2 });
   }
-  if (lines.length === 0) return { x: [], y: [] };
-  let lo = Math.min(...lines.map((l) => l.ppm));
-  let hi = Math.max(...lines.map((l) => l.ppm));
+  if (lines2.length === 0) return { x: [], y: [] };
+  let lo = Math.min(...lines2.map((l) => l.ppm));
+  let hi = Math.max(...lines2.map((l) => l.ppm));
   const pad = Math.max((hi - lo) * 0.08, isProton ? 0.3 : 5);
   lo -= pad;
   hi += pad;
@@ -1212,7 +1212,7 @@ function schematicSpectrum(spec, points = 3e3) {
   for (let i = 0; i < points; i++) {
     const ppm = hi - i * step;
     let v = 0;
-    for (const l of lines) {
+    for (const l of lines2) {
       const g = Math.max(l.w, minW) / freq / 2;
       v += l.h / g / (1 + ((ppm - l.ppm) / g) ** 2);
     }
@@ -1311,22 +1311,22 @@ function stripFrontmatter(md) {
   return md.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
 }
 function extractSection(md, re) {
-  const lines = stripFrontmatter(md).split(/\r?\n/);
+  const lines2 = stripFrontmatter(md).split(/\r?\n/);
   let start = -1;
   let level = 0;
   let fence = false;
-  for (let k = 0; k < lines.length; k++) {
-    if (/^\s*(```|~~~)/.test(lines[k])) fence = !fence;
+  for (let k = 0; k < lines2.length; k++) {
+    if (/^\s*(```|~~~)/.test(lines2[k])) fence = !fence;
     if (fence) continue;
-    const m = /^(#{1,6})\s+(.*)$/.exec(lines[k]);
+    const m = /^(#{1,6})\s+(.*)$/.exec(lines2[k]);
     if (!m) continue;
-    if (start >= 0 && m[1].length <= level) return lines.slice(start + 1, k).join("\n").trim();
+    if (start >= 0 && m[1].length <= level) return lines2.slice(start + 1, k).join("\n").trim();
     if (start < 0 && re.test(m[2])) {
       start = k;
       level = m[1].length;
     }
   }
-  return start >= 0 ? lines.slice(start + 1).join("\n").trim() : void 0;
+  return start >= 0 ? lines2.slice(start + 1).join("\n").trim() : void 0;
 }
 function codeBlocks(md) {
   const out = [];
@@ -1336,9 +1336,9 @@ function codeBlocks(md) {
   return out;
 }
 function eaSentence(body) {
-  const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines2 = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   let formula, found;
-  for (const l of lines) {
+  for (const l of lines2) {
     const kv = /^(\w+)\s*:\s*(.*)$/.exec(l);
     if (kv?.[1] === "formula") formula = kv[2];
     else if (kv?.[1] === "found") found = kv[2];
@@ -1421,10 +1421,738 @@ function bibtex(fm) {
 ` + field("author", authors.join(" and ")) + field("title", fm.title) + field("journal", fm.journal) + field("year", fm.year) + field("volume", fm.volume) + field("number", fm.issue) + field("pages", fm.pages) + field("doi", fm.doi) + "}\n";
 }
 function retitleHeading(body, oldId, newId, newTitle) {
-  const lines = body.split("\n");
-  const k = lines.findIndex((l) => /^#\s/.test(l));
-  if (k >= 0 && (oldId === "" || lines[k].includes(oldId))) lines[k] = `# ${newId} \xB7 ${newTitle}`;
-  return lines.join("\n");
+  const lines2 = body.split("\n");
+  const k = lines2.findIndex((l) => /^#\s/.test(l));
+  if (k >= 0 && (oldId === "" || lines2[k].includes(oldId))) lines2[k] = `# ${newId} \xB7 ${newTitle}`;
+  return lines2.join("\n");
+}
+
+// src/activity-log.ts
+var import_obsidian = require("obsidian");
+
+// src/notes/activity.ts
+var IGNORED_PROPS = /* @__PURE__ */ new Set(["aliases", "cssclasses", "cssclass", "position"]);
+function sectionsOf(text) {
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
+  const out = /* @__PURE__ */ new Map();
+  let current = "";
+  let buf = [];
+  let fence = "";
+  const flush = () => {
+    const key = out.has(current) ? `${current} (${[...out.keys()].filter((k) => k === current || k.startsWith(current + " (")).length + 1})` : current;
+    out.set(key, buf.join("\n").trim());
+  };
+  for (const line of body.split(/\r?\n/)) {
+    const f = /^\s*(```+|~~~+)/.exec(line);
+    if (f) fence = fence ? line.trim().startsWith(fence) ? "" : fence : f[1];
+    const h = !fence && /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (h) {
+      flush();
+      current = h[2].replace(/[`*_=]/g, "").trim();
+      buf = [];
+    } else buf.push(line);
+  }
+  flush();
+  if (out.get("") === "") out.delete("");
+  return out;
+}
+function changedSections(before, after) {
+  const a = sectionsOf(before);
+  const b = sectionsOf(after);
+  const out = [];
+  for (const [k, v] of b) if (a.get(k) !== v) out.push(k || "top");
+  return out;
+}
+var same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+function changedProps(before, after) {
+  const out = {};
+  const keys = /* @__PURE__ */ new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  for (const k of keys) {
+    if (IGNORED_PROPS.has(k)) continue;
+    const x = before?.[k];
+    const y = after?.[k];
+    if (!same(x, y)) out[k] = [x ?? null, y ?? null];
+  }
+  return out;
+}
+function mergeEdit(into, add) {
+  const sections = [.../* @__PURE__ */ new Set([...into.sections ?? [], ...add.sections ?? []])];
+  const props = { ...into.props ?? {} };
+  for (const [k, [x, y]] of Object.entries(add.props ?? {})) props[k] = k in props ? [props[k][0], y] : [x, y];
+  for (const k of Object.keys(props)) if (same(props[k][0], props[k][1])) delete props[k];
+  return { ...into, sections: sections.length ? sections : void 0, props: Object.keys(props).length ? props : void 0 };
+}
+function parseLog(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const e = JSON.parse(line);
+      if (e && typeof e.t === "string" && typeof e.path === "string") out.push(e);
+    } catch {
+    }
+  }
+  return out;
+}
+function logMonths(from, to) {
+  const out = [];
+  const d = new Date(from.getFullYear(), from.getMonth(), 1);
+  while (d < to) {
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    d.setMonth(d.getMonth() + 1);
+  }
+  return out;
+}
+var dayOf = (t) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+function buildWeek(events, notes, from, to, isData) {
+  const inWeek = (t) => {
+    if (t === void 0 || t === "") return false;
+    const ms = typeof t === "number" ? t : Date.parse(t.length === 10 ? `${t}T12:00:00` : t);
+    return ms >= from.getTime() && ms < to.getTime();
+  };
+  const byPath = new Map(notes.map((n) => [n.path, n]));
+  const renamed = /* @__PURE__ */ new Map();
+  for (const e of events) if (e.kind === "rename" && e.from) renamed.set(e.from, e.path);
+  const current = (p) => {
+    for (let i = 0; i < 20 && renamed.has(p); i++) p = renamed.get(p);
+    return p;
+  };
+  const acts = /* @__PURE__ */ new Map();
+  const act = (path) => {
+    const note = byPath.get(path);
+    if (!note) return void 0;
+    let a = acts.get(path);
+    if (!a) acts.set(path, a = { note, created: false, days: [], sections: [], props: {}, finished: false });
+    return a;
+  };
+  const dataFiles = /* @__PURE__ */ new Set();
+  const deleted = /* @__PURE__ */ new Set();
+  const days = /* @__PURE__ */ new Set();
+  for (const e of events.filter((x) => inWeek(x.t)).sort((x, y) => x.t.localeCompare(y.t))) {
+    days.add(dayOf(e.t));
+    const path = current(e.path);
+    if (e.kind === "delete") {
+      if (!byPath.has(path)) deleted.add(e.path);
+      continue;
+    }
+    if (isData(path) && e.kind === "create") {
+      if (!path.endsWith(".md")) dataFiles.add(path);
+      continue;
+    }
+    const a = act(path);
+    if (!a) continue;
+    if (e.kind === "create") a.created = true;
+    if (!a.days.includes(dayOf(e.t))) a.days.push(dayOf(e.t));
+    for (const s of e.sections ?? []) if (!a.sections.includes(s)) a.sections.push(s);
+    for (const [k, [x, y]] of Object.entries(e.props ?? {})) a.props[k] = k in a.props ? [a.props[k][0], y] : [x, y];
+  }
+  for (const n of notes) {
+    if (n.type === "template" || n.type === "checkin" || n.type === "report") continue;
+    const madeThisWeek = n.type === "experiment" && inWeek(n.date);
+    if (madeThisWeek || inWeek(n.mtime) || inWeek(n.completed)) {
+      const a = act(n.path);
+      if (madeThisWeek) a.created = true;
+      if (inWeek(n.mtime) && !a.days.includes(dayOf(n.mtime))) a.days.push(dayOf(n.mtime));
+    }
+  }
+  for (const a of acts.values()) {
+    for (const [k, [x, y]] of Object.entries(a.props)) if (same(x, y)) delete a.props[k];
+    a.days.sort();
+    for (const d of a.days) days.add(d);
+    const status = a.props.status;
+    a.finished = status !== void 0 && String(status[1]).toLowerCase() === "done" || inWeek(a.note.completed);
+  }
+  const all = [...acts.values()];
+  const pageOrder = (x, y) => (x.note.notebook ?? 0) - (y.note.notebook ?? 0) || (x.note.page ?? 0) - (y.note.page ?? 0) || (x.note.id ?? x.note.path).localeCompare(y.note.id ?? y.note.path);
+  const ofType = (t) => all.filter((a) => a.note.type === t);
+  return {
+    from,
+    to,
+    experiments: ofType("experiment").sort(pageOrder),
+    otherNotes: all.filter((a) => !["experiment", "compound", "paper", "notebook", "checkin", "report"].includes(a.note.type ?? "") && a.note.path.endsWith(".md")).sort((x, y) => x.note.path.localeCompare(y.note.path)),
+    newCompounds: ofType("compound").filter((a) => a.created).map((a) => a.note),
+    newPapers: ofType("paper").filter((a) => a.created).map((a) => a.note),
+    papersRead: ofType("paper").filter((a) => a.props.read && a.props.read[1] === true).map((a) => a.note),
+    newNotebooks: ofType("notebook").filter((a) => a.created).map((a) => a.note),
+    dataFiles: [...dataFiles].sort(),
+    deleted: [...deleted].sort(),
+    activeDays: [...days].sort()
+  };
+}
+
+// src/activity-log.ts
+var LOG_DIR = ".chem-notebook/activity";
+var QUIET_MS = 9e4;
+var ActivityLog = class {
+  constructor(app, enabled, ignore) {
+    /** Properties and text of notes as last seen. */
+    this.props = /* @__PURE__ */ new Map();
+    this.texts = /* @__PURE__ */ new Map();
+    this.pending = /* @__PURE__ */ new Map();
+    this.queue = [];
+    this.writing = Promise.resolve();
+    this.app = app;
+    this.enabled = enabled;
+    this.ignore = ignore;
+  }
+  /** Remembers how every note looks now. Call when the vault is loaded. */
+  start(register) {
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      if (fm) this.props.set(f.path, strip(fm));
+    }
+    const on = (source, name, cb) => {
+      const ref = source.on(name, cb);
+      register(() => source.offref(ref));
+    };
+    on(this.app.vault, "create", (f) => {
+      if (f instanceof import_obsidian.TFile && this.wanted(f.path)) this.add({ t: now(), kind: "create", path: f.path });
+    });
+    on(this.app.vault, "delete", (f) => {
+      if (!(f instanceof import_obsidian.TFile) || !this.wanted(f.path)) return;
+      this.flushOne(f.path);
+      this.props.delete(f.path);
+      this.texts.delete(f.path);
+      this.add({ t: now(), kind: "delete", path: f.path });
+    });
+    on(this.app.vault, "rename", (f, from) => {
+      if (!(f instanceof import_obsidian.TFile) || !this.wanted(f.path)) return;
+      this.flushOne(from);
+      for (const m of [this.props, this.texts]) {
+        if (m.has(from)) {
+          m.set(f.path, m.get(from));
+          m.delete(from);
+        }
+      }
+      this.add({ t: now(), kind: "rename", path: f.path, from });
+    });
+    on(this.app.workspace, "file-open", (f) => {
+      if (f && f.extension === "md" && this.wanted(f.path)) void this.app.vault.cachedRead(f).then((t) => this.texts.set(f.path, t));
+    });
+    on(this.app.metadataCache, "changed", (f, data) => {
+      if (!this.wanted(f.path)) return;
+      const fm = strip(this.app.metadataCache.getFileCache(f)?.frontmatter ?? {});
+      const before = this.props.get(f.path);
+      const oldText = this.texts.get(f.path);
+      this.props.set(f.path, fm);
+      this.texts.set(f.path, data);
+      if (!this.enabled()) return;
+      const props = before ? changedProps(before, fm) : {};
+      const sections = oldText !== void 0 ? changedSections(oldText, data) : [];
+      if (oldText !== void 0 && oldText === data) return;
+      this.edit({ t: now(), kind: "edit", path: f.path, sections: sections.length ? sections : void 0, props: Object.keys(props).length ? props : void 0 });
+    });
+  }
+  wanted(path) {
+    return !path.startsWith(".") && !path.includes("/.") && !this.ignore(path);
+  }
+  edit(e) {
+    const p = this.pending.get(e.path);
+    if (p) window.clearTimeout(p.timer);
+    const event = p ? mergeEdit(p.event, e) : e;
+    this.pending.set(e.path, { event, timer: window.setTimeout(() => this.flushOne(e.path), QUIET_MS) });
+  }
+  flushOne(path) {
+    const p = this.pending.get(path);
+    if (!p) return;
+    window.clearTimeout(p.timer);
+    this.pending.delete(path);
+    this.add(p.event);
+  }
+  /** Writes pending edits now (on unload, and before a weekly update). */
+  async flush() {
+    for (const path of [...this.pending.keys()]) this.flushOne(path);
+    await this.writing;
+  }
+  add(e) {
+    if (!this.enabled()) return;
+    this.queue.push(e);
+    this.writing = this.writing.then(() => this.write()).catch((err) => console.error("Chem Notebook activity log:", err));
+  }
+  async write() {
+    const batch = this.queue.splice(0);
+    if (!batch.length) return;
+    const adapter = this.app.vault.adapter;
+    for (const dir of [".chem-notebook", LOG_DIR]) if (!await adapter.exists(dir)) await adapter.mkdir(dir);
+    const byMonth = /* @__PURE__ */ new Map();
+    for (const e of batch) {
+      const m = e.t.slice(0, 7);
+      byMonth.set(m, [...byMonth.get(m) ?? [], e]);
+    }
+    for (const [m, events] of byMonth) {
+      const path = (0, import_obsidian.normalizePath)(`${LOG_DIR}/${m}.jsonl`);
+      const lines2 = events.map((e) => JSON.stringify(e)).join("\n") + "\n";
+      const old = await adapter.exists(path) ? await adapter.read(path) : "";
+      await adapter.write(path, old + (old && !old.endsWith("\n") ? "\n" : "") + lines2);
+    }
+  }
+  /** Events between two times, read from the monthly files. */
+  async read(from, to) {
+    await this.flush();
+    const out = [];
+    for (const m of logMonths(from, to)) {
+      const path = (0, import_obsidian.normalizePath)(`${LOG_DIR}/${m}.jsonl`);
+      if (await this.app.vault.adapter.exists(path)) out.push(...parseLog(await this.app.vault.adapter.read(path)));
+    }
+    return out.filter((e) => {
+      const t = Date.parse(e.t);
+      return t >= from.getTime() && t < to.getTime();
+    });
+  }
+};
+function now() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function strip(fm) {
+  const { position: _p, ...rest } = fm;
+  return JSON.parse(JSON.stringify(rest));
+}
+
+// src/notes/weekly.ts
+function weekWindow(at, endDay = 4, endHour = 17) {
+  const to = new Date(at);
+  to.setHours(endHour, 0, 0, 0);
+  const ahead = (endDay - to.getDay() + 7) % 7;
+  to.setDate(to.getDate() + ahead);
+  if (to.getTime() <= at.getTime()) to.setDate(to.getDate() + 7);
+  const from = new Date(to);
+  from.setDate(from.getDate() - 7);
+  return { from, to };
+}
+function reportWindow(now2, endDay = 4, endHour = 17) {
+  const cur = weekWindow(now2, endDay, endHour);
+  if (now2.getTime() - cur.from.getTime() < 3 * 864e5) return weekWindow(new Date(cur.from.getTime() - 1), endDay, endHour);
+  return cur;
+}
+function weekOfDay(day, endDay = 4, endHour = 17) {
+  return weekWindow(/* @__PURE__ */ new Date(`${day}T12:00:00`), endDay, endHour);
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function isoDay(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function dayLabel(day, long = false) {
+  const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
+  return long ? `${LONG_DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+function hourText(d) {
+  const h = d.getHours();
+  const m = d.getMinutes();
+  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ":00"} ${h < 12 ? "am" : "pm"}`;
+}
+function windowLabel(w) {
+  const first = new Date(w.from.getTime() + 864e5);
+  const last = w.to;
+  return `${DAYS[first.getDay()]} ${first.getDate()} ${MONTHS[first.getMonth()]} \u2013 ${DAYS[last.getDay()]} ${last.getDate()} ${MONTHS[last.getMonth()]} ${last.getFullYear()}, ${hourText(last)}`;
+}
+function windowDays(w) {
+  const out = [];
+  const d = new Date(w.from.getTime() + 864e5);
+  d.setHours(12, 0, 0, 0);
+  while (d.getTime() <= w.to.getTime() + 12 * 36e5 && out.length < 7) {
+    out.push(isoDay(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+var QUESTIONS = [
+  { key: "completed", heading: "Completed today", question: "What did you complete today?", hint: "Tasks, experiments, analyses, writing, any milestone. One per line." },
+  { key: "working", heading: "Currently working on", question: "What are you working on now?", hint: "One per line." },
+  { key: "challenges", heading: "Challenges and issues", question: "Any challenges or issues affecting your progress?", hint: "Leave empty if none." },
+  { key: "support", heading: "Support or feedback needed", question: "Do you need feedback, a decision or guidance from your supervisor?", hint: "Leave empty if not." },
+  { key: "priorities", heading: "Priorities for next week", question: "What are your top 2\u20133 priorities?", hint: "One per line." }
+];
+var lines = (text) => text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?/, "").trim()).filter((l) => l && !/^expected completion\s*:/i.test(l) && l !== "\u2013");
+function parseCheckin(text, date) {
+  const c2 = { date, completed: [], working: [], expected: "", challenges: [], support: [], priorities: [] };
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
+  const parts = body.split(/^#{1,6}\s+/m).slice(1);
+  for (const part of parts) {
+    const nl = part.indexOf("\n");
+    const head = (nl < 0 ? part : part.slice(0, nl)).toLowerCase();
+    const content = nl < 0 ? "" : part.slice(nl + 1);
+    const key = /complet|done|achiev/.test(head) ? "completed" : /working|progress|ongoing/.test(head) ? "working" : /challeng|issue|problem/.test(head) ? "challenges" : /support|feedback|guidance|help/.test(head) ? "support" : /priorit|next|plan/.test(head) ? "priorities" : void 0;
+    if (!key) continue;
+    c2[key].push(...lines(content));
+    const exp = /expected completion\s*:\s*(.+)/i.exec(content);
+    if (exp && key === "working") c2.expected = exp[1].trim();
+  }
+  return c2;
+}
+function checkinNote(c2, week) {
+  const list = (xs) => xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- \u2013";
+  const out = [
+    "---",
+    "type: checkin",
+    `date: ${c2.date}`,
+    `week_ending: ${isoDay(week.to)}`,
+    "tags:",
+    "  - checkin",
+    "---",
+    `# Check-in \xB7 ${dayLabel(c2.date, true)}`,
+    ""
+  ];
+  for (const q of QUESTIONS) {
+    out.push(`## ${q.heading}`, list(c2[q.key]));
+    if (q.key === "working") out.push(`Expected completion: ${c2.expected || "\u2013"}`);
+    out.push("");
+  }
+  return out.join("\n");
+}
+var val = (v) => v === null || v === void 0 || v === "" ? "" : String(v).replace(/^\[\[([^|\]]+)(?:\|([^\]]+))?\]\]$/, (_m, a, b) => b ?? a);
+function pageName(a) {
+  const n = a.note;
+  const title = n.title ?? n.path.split("/").pop().replace(/\.md$/, "");
+  return n.id ? `${n.id}, ${title}` : title;
+}
+var CHARACTERIZATION = { nmr: "NMR", hrms: "HRMS", ea: "EA", xray: "X-ray" };
+function notebookLines(r) {
+  const completed = [];
+  const working = [];
+  for (const a of r.experiments) {
+    const extra = [];
+    const y = a.props.yield?.[1] ?? (a.finished ? a.note.yield : void 0);
+    if (val(y)) extra.push(`yield ${val(y)}%`);
+    const fe = a.props.fe_percent?.[1];
+    if (val(fe)) extra.push(`FE ${val(fe)}%`);
+    const char = Object.entries(CHARACTERIZATION).filter(([k]) => a.props[k] && /^(done|received|ok|yes|complete|recorded)/i.test(val(a.props[k][1]))).map(([, label]) => label);
+    if (a.finished) completed.push(`Finished ${pageName(a)}${extra.length ? ` (${extra.join(", ")})` : ""}`);
+    else {
+      if (char.length) completed.push(`${char.join(", ")} for ${pageName(a)}`);
+      const status = val(a.props.status?.[1] ?? a.note.status);
+      if (!/^(done|failed|cancell?ed|abandoned)$/i.test(status)) working.push(`${pageName(a)}${status ? ` (${status})` : ""}`);
+    }
+  }
+  if (r.newCompounds.length) completed.push(`New compound notes: ${r.newCompounds.map((n) => n.title ?? n.path.split("/").pop().replace(/\.md$/, "")).join(", ")}`);
+  if (r.papersRead.length) completed.push(`Read ${r.papersRead.map((n) => n.title ?? n.path.split("/").pop().replace(/\.md$/, "")).join("; ")}`);
+  return { completed, working };
+}
+function combine(own, fromNotebook) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const l of own) {
+    const k = l.toLowerCase().replace(/\s+/g, " ");
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(l);
+    }
+  }
+  const text = out.join(" ").toLowerCase();
+  for (const l of fromNotebook) {
+    const id = /^(?:finished\s+|.*\bfor\s+)?([A-Za-z0-9.]+-\d+(?:-\d+)?)\b/i.exec(l)?.[1]?.toLowerCase();
+    if (id && text.includes(id)) continue;
+    out.push(l);
+  }
+  return out;
+}
+var DEFAULT_WEEKLY_EMAIL = `Dear Dr. {{supervisor}},
+
+I hope you are well.
+
+Here is a brief update on my progress this week:
+
+1. Completed this week
+{{completed}}
+
+2. Currently working on
+{{working_on}}
+* Expected completion: {{expected_completion}}
+
+3. Challenges/Issues
+{{challenges}}
+
+4. Support/Feedback needed
+{{support}}
+
+5. Priorities for next week
+{{priorities}}
+
+Thank you for your continued guidance.
+Have a lovely weekend!
+
+Best regards,
+{{name}}
+`;
+function weeklyVars(checkins, r, s, w) {
+  const sorted = [...checkins].sort((a, b) => a.date.localeCompare(b.date));
+  const latest = (k) => [...sorted].reverse().find((c2) => c2[k].length)?.[k] ?? [];
+  const all = (k) => sorted.flatMap((c2) => c2[k]);
+  const nb = r ? notebookLines(r) : { completed: [], working: [] };
+  const bullets = (xs, empty) => xs.length ? xs.map((x) => `* ${x}`).join("\n") : `* ${empty}`;
+  const expected = [...sorted].reverse().find((c2) => c2.expected && c2.expected !== "\u2013")?.expected ?? "";
+  return {
+    supervisor: s.supervisor || "[Supervisor's Name]",
+    name: s.name || "[Your Name]",
+    period: windowLabel(w),
+    completed: bullets(combine(all("completed"), nb.completed), "[Chapter/section/task completed]"),
+    working_on: bullets(combine(latest("working"), nb.working), "[What you are working on]"),
+    expected_completion: expected ? prettyDate(expected) : "[Date]",
+    challenges: bullets(combine(all("challenges"), []), "No major challenges this week."),
+    support: bullets(combine(all("support"), []), "No immediate support needed this week."),
+    priorities: bullets(latest("priorities"), "[Your top 2\u20133 priorities]"),
+    checkin_days: String(sorted.length)
+  };
+}
+function prettyDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.trim())) return s;
+  const d = /* @__PURE__ */ new Date(`${s.trim()}T12:00:00`);
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function fillWeekly(template, vars) {
+  return template.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "").replace(/%%[\s\S]*?%%\n?/g, "").replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, k) => k in vars ? vars[k] : whole).replace(/^\s+/, "");
+}
+function emailSubject(w, name) {
+  const first = new Date(w.from.getTime() + 864e5);
+  const last = w.to;
+  const range = first.getMonth() === last.getMonth() ? `${first.getDate()}\u2013${last.getDate()} ${MONTHS[last.getMonth()]} ${last.getFullYear()}` : `${first.getDate()} ${MONTHS[first.getMonth()]} \u2013 ${last.getDate()} ${MONTHS[last.getMonth()]} ${last.getFullYear()}`;
+  return `Weekly update, ${range}${name ? ` (${name})` : ""}`;
+}
+function dayLines(r) {
+  const out = [];
+  for (const a of r.experiments) {
+    const name = pageName(a);
+    const sections = a.sections.filter((s) => s !== "top" && !/^(aim|notes?)$/i.test(s));
+    const y = val(a.props.yield?.[1]);
+    if (a.finished) out.push(`Finished ${name}${y ? ` (yield ${y}%)` : ""}`);
+    else if (a.created) out.push(`Started ${name}`);
+    else if (sections.length) out.push(`${name}: ${sections.slice(0, 4).join(", ")}`);
+    else out.push(`Worked on ${name}`);
+  }
+  for (const n of r.newCompounds) out.push(`Added compound ${n.title ?? n.path.split("/").pop().replace(/\.md$/, "")}`);
+  for (const n of r.papersRead) out.push(`Read ${n.title ?? n.path.split("/").pop().replace(/\.md$/, "")}`);
+  if (r.dataFiles.length) out.push(`Added ${r.dataFiles.length} data file${r.dataFiles.length === 1 ? "" : "s"} (${r.dataFiles.slice(0, 3).map((p) => p.split("/").pop()).join(", ")}${r.dataFiles.length > 3 ? ", \u2026" : ""})`);
+  return out;
+}
+
+// src/ui/week.ts
+var import_obsidian2 = require("obsidian");
+var WEEK_VIEW = "chem-notebook-week";
+var WeekView = class extends import_obsidian2.ItemView {
+  constructor(leaf, host) {
+    super(leaf);
+    this.day = isoDay(/* @__PURE__ */ new Date());
+    this.dirty = false;
+    this.host = host;
+  }
+  getViewType() {
+    return WEEK_VIEW;
+  }
+  getDisplayText() {
+    return "Check-in and weekly update";
+  }
+  getIcon() {
+    return "calendar-check";
+  }
+  async onOpen() {
+    this.day = isoDay(/* @__PURE__ */ new Date());
+    await this.render();
+  }
+  /** Opens the form for another day (to fill a missed check-in). */
+  async showDay(day) {
+    if (this.dirty && !window.confirm("Leave without saving this check-in?")) return;
+    this.day = day;
+    await this.render();
+  }
+  async render() {
+    this.dirty = false;
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("chem-nb-week-view");
+    const today = isoDay(/* @__PURE__ */ new Date());
+    const week = weekWindow(/* @__PURE__ */ new Date(`${this.day}T12:00:00`), this.host.endDay(), this.host.endHour());
+    const head = root.createDiv("chem-nb-week-head");
+    head.createEl("h2", { text: this.day === today ? "Daily check-in" : `Check-in for ${dayLabel(this.day, true)}` });
+    const due = this.dueText(week);
+    head.createDiv({ cls: "chem-nb-muted", text: `${this.day === today ? dayLabel(today, true) + " \xB7 " : ""}Week ${windowLabel(week)}${due ? " \xB7 " + due : ""}` });
+    const strip2 = root.createDiv({ cls: "chem-nb-week-strip", attr: { role: "list", "aria-label": "Check-ins this week" } });
+    for (const d of windowDays(week)) {
+      const done = !!this.host.checkinFile(d);
+      const b = strip2.createEl("button", {
+        cls: `chem-nb-week-day${done ? " is-done" : ""}${d === this.day ? " is-current" : ""}${d > today ? " is-future" : ""}`,
+        attr: { type: "button", role: "listitem", title: done ? `${dayLabel(d, true)}: answered` : `${dayLabel(d, true)}: not answered yet`, "aria-current": d === this.day ? "date" : "false" }
+      });
+      b.createDiv({ cls: "chem-nb-week-dayname", text: dayLabel(d).split(" ")[0] });
+      b.createDiv({ cls: "chem-nb-week-date", text: dayLabel(d).split(" ").slice(1).join(" ") });
+      b.createDiv({ cls: "chem-nb-week-mark", text: done ? "\u2713" : d > today ? "" : "\u2013" });
+      if (d <= today) b.addEventListener("click", () => void this.showDay(d));
+      else b.disabled = true;
+    }
+    const existing = await this.host.readCheckin(this.day);
+    const previous = existing ? null : await this.host.lastCheckinBefore(this.day);
+    const form = root.createEl("form", { cls: "chem-nb-checkin" });
+    form.addEventListener("submit", (e) => e.preventDefault());
+    const status = document.createElement("span");
+    status.className = "chem-nb-muted";
+    if (existing) status.setText("Saved. Change anything and save again.");
+    const fields = /* @__PURE__ */ new Map();
+    let expected;
+    for (const [i, q] of QUESTIONS.entries()) {
+      const box = form.createDiv("chem-nb-question");
+      const id = `chem-nb-q-${q.key}`;
+      box.createEl("label", { text: `${i + 1}. ${q.question}`, attr: { for: id } });
+      const carried = !existing && previous && (q.key === "working" || q.key === "priorities") && previous[q.key].length;
+      box.createDiv({ cls: "chem-nb-muted chem-nb-question-hint", text: carried ? `Carried over from ${dayLabel(previous.date)}; edit what changed.` : q.hint });
+      if (q.key === "completed" && this.day === today) {
+        const lines2 = await this.host.todayLines();
+        if (lines2.length) {
+          const rec = box.createDiv("chem-nb-recorded");
+          rec.createDiv({ cls: "chem-nb-recorded-title", text: "Recorded in the notebook today" });
+          const ul = rec.createEl("ul");
+          for (const l of lines2) ul.createEl("li", { text: l });
+          const add = rec.createEl("button", { text: "Add these to my answer", attr: { type: "button" } });
+          add.addEventListener("click", () => {
+            const ta2 = fields.get("completed");
+            const have = new Set(ta2.value.split("\n").map((x) => x.trim()));
+            ta2.value = [...ta2.value.split("\n").filter((x) => x.trim()), ...lines2.filter((l) => !have.has(l))].join("\n");
+            this.dirty = true;
+            ta2.focus();
+          });
+        }
+      }
+      const value = existing ? existing[q.key] : carried ? previous[q.key] : [];
+      const ta = box.createEl("textarea", { attr: { id, rows: String(Math.max(2, Math.min(8, value.length + 1))), placeholder: q.key === "challenges" || q.key === "support" ? "Leave empty if none" : "One item per line" } });
+      ta.value = value.join("\n");
+      ta.addEventListener("input", () => {
+        this.dirty = true;
+        status.setText("Not saved yet");
+      });
+      fields.set(q.key, ta);
+      if (q.key === "working") {
+        const row2 = box.createDiv("chem-nb-expected");
+        row2.createEl("label", { text: "Expected completion", attr: { for: "chem-nb-expected" } });
+        expected = row2.createEl("input", { type: "date", attr: { id: "chem-nb-expected" } });
+        expected.value = (existing?.expected ?? previous?.expected ?? "").match(/^\d{4}-\d{2}-\d{2}$/) ? existing?.expected ?? previous?.expected ?? "" : "";
+        expected.addEventListener("input", () => this.dirty = true);
+      }
+    }
+    const actions = form.createDiv("chem-nb-checkin-actions");
+    const save = actions.createEl("button", { cls: "mod-cta", text: existing ? "Save changes" : "Save check-in", attr: { type: "submit" } });
+    actions.appendChild(status);
+    const file = this.host.checkinFile(this.day);
+    if (file) {
+      const open = actions.createEl("button", { text: "Open the note", attr: { type: "button" } });
+      open.addEventListener("click", () => void this.host.openFile(file));
+    }
+    save.addEventListener("click", async () => {
+      const get = (k) => fields.get(k).value.split("\n").map((x) => x.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
+      const c2 = { date: this.day, completed: get("completed"), working: get("working"), expected: expected.value, challenges: get("challenges"), support: get("support"), priorities: get("priorities") };
+      try {
+        save.disabled = true;
+        await this.host.saveCheckin(c2);
+        this.dirty = false;
+        new import_obsidian2.Notice(`Check-in for ${dayLabel(this.day)} saved`);
+        await this.render();
+      } catch (e) {
+        new import_obsidian2.Notice(`Could not save: ${e.message}`);
+        save.disabled = false;
+      }
+    });
+    const wk = root.createDiv("chem-nb-weekly");
+    wk.createEl("h2", { text: "Weekly update" });
+    const reportWeek = reportWindow(/* @__PURE__ */ new Date(), this.host.endDay(), this.host.endHour());
+    const choices = [[`Week ${windowLabel(reportWeek)}`, reportWeek]];
+    const before = weekWindow(new Date(reportWeek.from.getTime() - 1), this.host.endDay(), this.host.endHour());
+    choices.push([`Week before (${windowLabel(before)})`, before]);
+    wk.createEl("p", { cls: "chem-nb-muted", text: "Written in your email format from this week's check-ins and what the notebook recorded (pages started and finished, yields, characterization). Edit it before sending." });
+    const row = wk.createDiv("chem-nb-weekly-row");
+    const select = row.createEl("select", { cls: "dropdown", attr: { "aria-label": "Which week" } });
+    choices.forEach(([label], i) => select.createEl("option", { text: label, value: String(i) }));
+    const write = row.createEl("button", { cls: "mod-cta", text: "Write the weekly update", attr: { type: "button" } });
+    const out = wk.createDiv("chem-nb-weekly-out");
+    write.addEventListener("click", async () => {
+      write.disabled = true;
+      try {
+        const w = choices[parseInt(select.value, 10)][1];
+        const { file: file2, text, subject } = await this.host.writeWeekly(w);
+        this.showEmail(out, file2, text, subject);
+      } catch (e) {
+        new import_obsidian2.Notice(`Could not write the update: ${e.message}`);
+      } finally {
+        write.disabled = false;
+      }
+    });
+  }
+  dueText(week) {
+    const now2 = Date.now();
+    if (now2 > week.to.getTime()) return "";
+    const hours = (week.to.getTime() - now2) / 36e5;
+    if (hours < 24) return `weekly update due today at ${week.to.getHours() % 12 || 12}:${String(week.to.getMinutes()).padStart(2, "0")} ${week.to.getHours() < 12 ? "am" : "pm"}`;
+    const days = Math.ceil(hours / 24);
+    return `weekly update due in ${days} day${days === 1 ? "" : "s"}`;
+  }
+  showEmail(out, file, text, subject) {
+    out.empty();
+    const subj = out.createDiv("chem-nb-weekly-subject");
+    subj.createSpan({ cls: "chem-nb-muted", text: "Subject: " });
+    subj.createSpan({ text: subject });
+    const ta = out.createEl("textarea", { cls: "chem-nb-weekly-text", attr: { rows: "24", "aria-label": "Weekly update email" } });
+    ta.value = text;
+    let timer;
+    ta.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void this.host.saveWeeklyText(file, ta.value), 800);
+    });
+    const actions = out.createDiv("chem-nb-checkin-actions");
+    const copy = actions.createEl("button", { cls: "mod-cta", text: "Copy email", attr: { type: "button" } });
+    copy.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(ta.value);
+      new import_obsidian2.Notice("Copied. Paste it into your email.");
+    });
+    const mail = actions.createEl("button", { text: "Open in my email app", attr: { type: "button" } });
+    mail.addEventListener("click", () => {
+      const to = this.host.supervisorEmail();
+      window.open(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(ta.value)}`, "_self");
+    });
+    const open = actions.createEl("button", { text: "Open the saved note", attr: { type: "button" } });
+    open.addEventListener("click", () => void this.host.openFile(file));
+    actions.createSpan({ cls: "chem-nb-muted", text: `Saved as ${file.path}` });
+  }
+};
+
+// src/notes/numbering.ts
+function pageId(prefix, notebook, page, digits) {
+  return `${prefix}-${notebook}-${String(page).padStart(digits, "0")}`;
+}
+function notebookName(notebook) {
+  return `Notebook ${String(notebook).padStart(2, "0")}`;
+}
+function parsePageId(id) {
+  const m = /^[A-Za-z0-9.]+-(\d{1,4})-(\d{1,5})(?:\b|$)/.exec(id.trim());
+  if (!m) return void 0;
+  const notebook = parseInt(m[1], 10);
+  const page = parseInt(m[2], 10);
+  return notebook > 0 && page > 0 ? { notebook, page } : void 0;
+}
+function pageOf(fm, basename = "") {
+  const int = (v) => typeof v === "number" ? v : typeof v === "string" && /^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : NaN;
+  const nb = int(fm?.notebook);
+  const pg = int(fm?.page);
+  if (nb > 0 && pg > 0) return { notebook: nb, page: pg };
+  return parsePageId(typeof fm?.id === "string" ? fm.id : "") ?? parsePageId(basename);
+}
+function nextPage(used, current, pagesPerNotebook = 0) {
+  const nb = Math.max(1, Math.floor(current) || 1);
+  const last = used.filter((p) => p.notebook === nb).reduce((m, p) => Math.max(m, p.page), 0);
+  if (pagesPerNotebook > 0 && last >= pagesPerNotebook) {
+    const next = Math.max(nb, ...used.map((p) => p.notebook)) + 1;
+    return { notebook: next, page: 1, newNotebook: true };
+  }
+  return { notebook: nb, page: last + 1, newNotebook: false };
+}
+function nextNotebook(used, current, notebooksWithContents = []) {
+  return Math.max(current || 0, ...used.map((p) => p.notebook), ...notebooksWithContents) + 1;
+}
+function parsePageQuery(q) {
+  const s = q.trim();
+  const id = parsePageId(s);
+  if (id) return id;
+  const m = /^(?:nb|notebook)?\s*(\d+)\s*(?:[-./,: ]|\s*p(?:age)?\.?)\s*(\d+)$/i.exec(s);
+  return m ? { notebook: parseInt(m[1], 10), page: parseInt(m[2], 10) } : void 0;
 }
 
 // src/notes/template.ts
@@ -1542,11 +2270,14 @@ function paperFileName(vars) {
 }
 
 // src/settings.ts
-var import_obsidian = require("obsidian");
+var import_obsidian3 = require("obsidian");
 var DEFAULT_SETTINGS = {
   author: "",
   idPrefix: "EX",
   idDigits: 3,
+  numbering: "notebook",
+  notebook: 1,
+  pagesPerNotebook: 0,
   experimentsFolder: "Experiments",
   projectsFolder: "Projects",
   compoundsFolder: "Compounds",
@@ -1563,9 +2294,18 @@ var DEFAULT_SETTINGS = {
   cvConvention: "IUPAC",
   isotopePattern: true,
   rdkit: true,
-  timeFormat: "24h"
+  timeFormat: "24h",
+  supervisorName: "",
+  supervisorEmail: "",
+  signature: "",
+  weekEndDay: 4,
+  weekEndHour: 17,
+  checkinsFolder: "Check-ins",
+  reportsFolder: "Reports",
+  checkinReminder: true,
+  activityLog: true
 };
-var ChemNotebookSettingTab = class extends import_obsidian.PluginSettingTab {
+var ChemNotebookSettingTab = class extends import_obsidian3.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -1575,63 +2315,116 @@ var ChemNotebookSettingTab = class extends import_obsidian.PluginSettingTab {
     containerEl.empty();
     const s = this.plugin.settings;
     const save = () => this.plugin.saveSettings();
-    new import_obsidian.Setting(containerEl).setName("Experiments").setHeading();
-    new import_obsidian.Setting(containerEl).setName("Your name or initials").setDesc("Written into the author property of new notes.").addText((t) => t.setPlaceholder("e.g. A. Chemist").setValue(s.author).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Experiments").setHeading();
+    new import_obsidian3.Setting(containerEl).setName("Your name or initials").setDesc("Written into the author property of new notes.").addText((t) => t.setPlaceholder("e.g. A. Chemist").setValue(s.author).onChange(async (v) => {
       s.author = v.trim();
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Experiment ID prefix").setDesc("IDs are PREFIX-001, PREFIX-002, \u2026 Your initials work well (e.g. AC gives AC-001). Changing it starts a new series.").addText((t) => t.setValue(s.idPrefix).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Experiment ID prefix").setDesc("Your initials work well: SS gives SS-3-047 (notebook 3, page 47), or SS-001 with plain numbering.").addText((t) => t.setValue(s.idPrefix).onChange(async (v) => {
       s.idPrefix = v.trim().replace(/[^A-Za-z0-9.]/g, "") || "EX";
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Digits in the number").addDropdown((d) => d.addOptions({ "3": "3 (001)", "4": "4 (0001)" }).setValue(String(s.idDigits)).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Numbering").setDesc("Notebook and page: like a paper notebook, each experiment is the next page of the current notebook and is saved in Experiments/Notebook 03/. Plain: one running number in one folder.").addDropdown(
+      (d) => d.addOptions({ notebook: "Notebook and page (SS-3-047)", sequential: "Plain (SS-047)" }).setValue(s.numbering).onChange(async (v) => {
+        s.numbering = v;
+        await save();
+        this.display();
+      })
+    );
+    if (s.numbering === "notebook") {
+      new import_obsidian3.Setting(containerEl).setName("Current notebook").setDesc("New pages go into this notebook. \u201CStart a new notebook\u201D in the command list moves on to the next one.").addText((t) => t.setValue(String(s.notebook)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (n > 0) {
+          s.notebook = n;
+          await save();
+        }
+      }));
+      new import_obsidian3.Setting(containerEl).setName("Pages per notebook").setDesc("Start the next notebook automatically after this many pages, e.g. 150 to match a paper notebook. 0 never moves on by itself.").addText((t) => t.setValue(String(s.pagesPerNotebook)).onChange(async (v) => {
+        s.pagesPerNotebook = Math.max(0, parseInt(v, 10) || 0);
+        await save();
+      }));
+    }
+    new import_obsidian3.Setting(containerEl).setName(s.numbering === "notebook" ? "Digits in the page number" : "Digits in the number").addDropdown((d) => d.addOptions({ "3": "3 (001)", "4": "4 (0001)" }).setValue(String(s.idDigits)).onChange(async (v) => {
       s.idDigits = parseInt(v, 10);
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Subfolder per project").setDesc("Put new experiments in Experiments/<project>/ instead of one folder.").addToggle((t) => t.setValue(s.folderPerProject).onChange(async (v) => {
-      s.folderPerProject = v;
-      await save();
-    }));
-    new import_obsidian.Setting(containerEl).setName("Statuses").setDesc("Columns of the experiment board and choices of \u201CSet experiment status\u201D, in order, separated by commas.").addText((t) => t.setValue(s.statuses).onChange(async (v) => {
+    if (s.numbering === "sequential") {
+      new import_obsidian3.Setting(containerEl).setName("Subfolder per project").setDesc("Put new experiments in Experiments/<project>/ instead of one folder.").addToggle((t) => t.setValue(s.folderPerProject).onChange(async (v) => {
+        s.folderPerProject = v;
+        await save();
+      }));
+    }
+    new import_obsidian3.Setting(containerEl).setName("Statuses").setDesc("Columns of the experiment board and choices of \u201CSet experiment status\u201D, in order, separated by commas.").addText((t) => t.setValue(s.statuses).onChange(async (v) => {
       s.statuses = v || DEFAULT_SETTINGS.statuses;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Time stamps").addDropdown((d) => d.addOptions({ "24h": "24-hour (14:05)", "12h": "12-hour (2:05 PM)" }).setValue(s.timeFormat).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Time stamps").addDropdown((d) => d.addOptions({ "24h": "24-hour (14:05)", "12h": "12-hour (2:05 PM)" }).setValue(s.timeFormat).onChange(async (v) => {
       s.timeFormat = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Blocks").setHeading();
-    new import_obsidian.Setting(containerEl).setName("Default NMR frequency (MHz)").setDesc("Used by nmr blocks that do not say freq:. \xB9\xB3C and other nuclei are scaled from the \xB9H value.").addText((t) => t.setValue(String(s.nmrFrequency)).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Check-ins and weekly update").setHeading();
+    new import_obsidian3.Setting(containerEl).setName("Supervisor's name").setDesc("For the greeting: \u201CDear Dr. \u2026,\u201D.").addText((t) => t.setPlaceholder("e.g. Smith").setValue(s.supervisorName).onChange(async (v) => {
+      s.supervisorName = v.trim().replace(/^dr\.?\s+/i, "");
+      await save();
+    }));
+    new import_obsidian3.Setting(containerEl).setName("Supervisor's email (optional)").setDesc("Fills the \u201CTo\u201D field when you choose \u201COpen in my email app\u201D. Stays in this notebook.").addText((t) => t.setValue(s.supervisorEmail).onChange(async (v) => {
+      s.supervisorEmail = v.trim();
+      await save();
+    }));
+    new import_obsidian3.Setting(containerEl).setName("Your name for the signature").addText((t) => t.setPlaceholder(s.author || "Your name").setValue(s.signature).onChange(async (v) => {
+      s.signature = v.trim();
+      await save();
+    }));
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    new import_obsidian3.Setting(containerEl).setName("The week ends on").setDesc("Check-ins and notebook changes up to this time go into that week's update. Default: Thursday 5 pm, so the week runs Friday to Thursday.").addDropdown((d) => d.addOptions(Object.fromEntries(days.map((x, i) => [String(i), x]))).setValue(String(s.weekEndDay)).onChange(async (v) => {
+      s.weekEndDay = parseInt(v, 10);
+      await save();
+    })).addDropdown(
+      (d) => d.addOptions(Object.fromEntries(Array.from({ length: 24 }, (_, h) => [String(h), `${h % 12 || 12}:00 ${h < 12 ? "am" : "pm"}`]))).setValue(String(s.weekEndHour)).onChange(async (v) => {
+        s.weekEndHour = parseInt(v, 10);
+        await save();
+      })
+    );
+    new import_obsidian3.Setting(containerEl).setName("Daily reminder").setDesc("Once a day, ask the check-in questions if today's check-in is not answered yet.").addToggle((t) => t.setValue(s.checkinReminder).onChange(async (v) => {
+      s.checkinReminder = v;
+      await save();
+    }));
+    new import_obsidian3.Setting(containerEl).setName("Keep a record of changes").setDesc("Notes which pages you created, which sections you edited and which properties changed (status, yield, NMR\u2026), so the weekly update can list them. Saved inside the notebook in .chem-notebook/activity.").addToggle((t) => t.setValue(s.activityLog).onChange(async (v) => {
+      s.activityLog = v;
+      await save();
+    }));
+    new import_obsidian3.Setting(containerEl).setName("Blocks").setHeading();
+    new import_obsidian3.Setting(containerEl).setName("Default NMR frequency (MHz)").setDesc("Used by nmr blocks that do not say freq:. \xB9\xB3C and other nuclei are scaled from the \xB9H value.").addText((t) => t.setValue(String(s.nmrFrequency)).onChange(async (v) => {
       s.nmrFrequency = parseFloat(v) || 400;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Default NMR solvent").addText((t) => t.setValue(s.nmrSolvent).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Default NMR solvent").addText((t) => t.setValue(s.nmrSolvent).onChange(async (v) => {
       s.nmrSolvent = v.trim() || "CDCl3";
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Draw schematic NMR spectra").addToggle((t) => t.setValue(s.nmrPicture).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Draw schematic NMR spectra").addToggle((t) => t.setValue(s.nmrPicture).onChange(async (v) => {
       s.nmrPicture = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Voltammogram convention").setDesc("IUPAC: positive potentials to the right, oxidation current positive. US: the axis is reversed.").addDropdown((d) => d.addOptions({ IUPAC: "IUPAC", US: "US (polarographic)" }).setValue(s.cvConvention).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Voltammogram convention").setDesc("IUPAC: positive potentials to the right, oxidation current positive. US: the axis is reversed.").addDropdown((d) => d.addOptions({ IUPAC: "IUPAC", US: "US (polarographic)" }).setValue(s.cvConvention).onChange(async (v) => {
       s.cvConvention = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Isotope pattern in HRMS blocks").addToggle((t) => t.setValue(s.isotopePattern).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Isotope pattern in HRMS blocks").addToggle((t) => t.setValue(s.isotopePattern).onChange(async (v) => {
       s.isotopePattern = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Structures with RDKit").setDesc("Draws smiles and scheme blocks and runs structure search with the RDKit copy in the plugin folder (no internet).").addToggle((t) => t.setValue(s.rdkit).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Structures with RDKit").setDesc("Draws smiles and scheme blocks and runs structure search with the RDKit copy in the plugin folder (no internet).").addToggle((t) => t.setValue(s.rdkit).onChange(async (v) => {
       s.rdkit = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Internet").setHeading();
-    new import_obsidian.Setting(containerEl).setName("Look up DOIs at Crossref").setDesc("The only feature that goes online: \u201CNew literature note from DOI\u201D asks api.crossref.org for the title, authors and journal. Turn off to keep the notebook fully offline; the command then makes a note you fill in by hand.").addToggle((t) => t.setValue(s.allowCrossref).onChange(async (v) => {
+    new import_obsidian3.Setting(containerEl).setName("Internet").setHeading();
+    new import_obsidian3.Setting(containerEl).setName("Look up DOIs at Crossref").setDesc("The only feature that goes online: \u201CNew literature note from DOI\u201D asks api.crossref.org for the title, authors and journal. Turn off to keep the notebook fully offline; the command then makes a note you fill in by hand.").addToggle((t) => t.setValue(s.allowCrossref).onChange(async (v) => {
       s.allowCrossref = v;
       await save();
     }));
-    new import_obsidian.Setting(containerEl).setName("Folders").setHeading();
-    const folder = (name, key) => new import_obsidian.Setting(containerEl).setName(name).addText(
+    new import_obsidian3.Setting(containerEl).setName("Folders").setHeading();
+    const folder = (name, key) => new import_obsidian3.Setting(containerEl).setName(name).addText(
       (t) => t.setValue(String(s[key])).onChange(async (v) => {
         s[key] = v.trim().replace(/^\/+|\/+$/g, "") || String(DEFAULT_SETTINGS[key]);
         await save();
@@ -1644,14 +2437,16 @@ var ChemNotebookSettingTab = class extends import_obsidian.PluginSettingTab {
     folder("Templates", "templatesFolder");
     folder("Instrument data", "dataFolder");
     folder("Exports (CSV, BibTeX, SI)", "exportsFolder");
+    folder("Daily check-ins", "checkinsFolder");
+    folder("Weekly updates", "reportsFolder");
   }
 };
 
 // src/ui/board.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 var BOARD_VIEW = "chem-notebook-board";
 var linkText = (v) => typeof v === "string" ? v.replace(/^\[\[|\]\]$/g, "").split("|")[0] : "";
-var BoardView = class extends import_obsidian2.ItemView {
+var BoardView = class extends import_obsidian4.ItemView {
   constructor(leaf, host) {
     super(leaf);
     this.project = "";
@@ -1738,12 +2533,12 @@ var BoardView = class extends import_obsidian2.ItemView {
         col.removeClass("is-over");
         const path = e.dataTransfer?.getData("text/plain");
         const file = path ? this.app.vault.getAbstractFileByPath(path) : null;
-        if (!(file instanceof import_obsidian2.TFile)) return;
+        if (!(file instanceof import_obsidian4.TFile)) return;
         await this.app.fileManager.processFrontMatter(file, (fm) => {
           fm.status = status;
           if (status === "done" && !fm.completed) fm.completed = isoDate(/* @__PURE__ */ new Date());
         });
-        new import_obsidian2.Notice(`${file.basename}: ${status}`);
+        new import_obsidian4.Notice(`${file.basename}: ${status}`);
       });
       for (const c2 of items) {
         const card = list.createDiv({ cls: "chem-nb-card", attr: { draggable: "true" } });
@@ -1760,10 +2555,10 @@ var BoardView = class extends import_obsidian2.ItemView {
 };
 
 // src/ui/modals.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 
 // src/ui/dom.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 function appendFormula(parent, formula) {
   const span = parent.createSpan({ cls: "chem-nb-formula" });
   for (const piece of formulaPieces(formula)) {
@@ -1780,9 +2575,9 @@ function copyButton(parent, label, text) {
     evt.stopPropagation();
     try {
       await navigator.clipboard.writeText(text());
-      new import_obsidian3.Notice("Copied");
+      new import_obsidian5.Notice("Copied");
     } catch {
-      new import_obsidian3.Notice("Could not copy to the clipboard");
+      new import_obsidian5.Notice("Could not copy to the clipboard");
     }
   });
   return btn;
@@ -1840,7 +2635,7 @@ function submitOnEnter(modal, fn) {
     }
   });
 }
-var NewExperimentModal = class extends import_obsidian4.Modal {
+var NewExperimentModal = class extends import_obsidian6.Modal {
   constructor(app, projects, templates, previewId, onSubmit, defaults = {}) {
     super(app);
     this.projects = projects;
@@ -1852,25 +2647,25 @@ var NewExperimentModal = class extends import_obsidian4.Modal {
   onOpen() {
     const { contentEl } = this;
     this.setTitle(`New experiment ${this.previewId()}`);
-    new import_obsidian4.Setting(contentEl).setName("Title").addText((t) => {
+    new import_obsidian6.Setting(contentEl).setName("Title").addText((t) => {
       t.setPlaceholder("e.g. Synthesis of [Cp*Ir(bpy)Cl]Cl").onChange((v) => this.input.title = v);
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
-    new import_obsidian4.Setting(contentEl).setName("Project").addDropdown((d) => {
+    new import_obsidian6.Setting(contentEl).setName("Project").addDropdown((d) => {
       d.addOption("", "\u2014 none \u2014");
       for (const p of this.projects) d.addOption(p, p);
       d.setValue(this.input.project).onChange((v) => this.input.project = v);
     });
-    new import_obsidian4.Setting(contentEl).setName("Template").setDesc("Add your own: a note in the Templates folder whose name starts with \u201CExperiment\u201D.").addDropdown((d) => {
+    new import_obsidian6.Setting(contentEl).setName("Template").setDesc("Add your own: a note in the Templates folder whose name starts with \u201CExperiment\u201D.").addDropdown((d) => {
       for (const t of this.templates) d.addOption(t, t.replace(/^Experiment\s*[-–—:]\s*/, ""));
       d.setValue(this.input.template).onChange((v) => this.input.template = v);
     });
-    new import_obsidian4.Setting(contentEl).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.submit()));
+    new import_obsidian6.Setting(contentEl).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.submit()));
     submitOnEnter(this, () => this.submit());
   }
   async submit() {
     if (!this.input.title.trim()) {
-      new import_obsidian4.Notice("Give the experiment a title");
+      new import_obsidian6.Notice("Give the experiment a title");
       return;
     }
     this.close();
@@ -1880,7 +2675,7 @@ var NewExperimentModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var FieldsModal = class extends import_obsidian4.Modal {
+var FieldsModal = class extends import_obsidian6.Modal {
   constructor(app, heading, fields, action, onSubmit) {
     super(app);
     this.heading = heading;
@@ -1894,7 +2689,7 @@ var FieldsModal = class extends import_obsidian4.Modal {
     let first = true;
     for (const f of this.fields) {
       this.values[f.key] = "";
-      const setting = new import_obsidian4.Setting(this.contentEl).setName(f.name);
+      const setting = new import_obsidian6.Setting(this.contentEl).setName(f.name);
       if (f.desc) setting.setDesc(f.desc);
       const note = this.contentEl.createDiv({ cls: "chem-nb-modal-note" });
       setting.addText((t) => {
@@ -1909,13 +2704,13 @@ var FieldsModal = class extends import_obsidian4.Modal {
         first = false;
       });
     }
-    new import_obsidian4.Setting(this.contentEl).addButton((b) => b.setButtonText(this.action).setCta().onClick(() => this.submit()));
+    new import_obsidian6.Setting(this.contentEl).addButton((b) => b.setButtonText(this.action).setCta().onClick(() => this.submit()));
     submitOnEnter(this, () => this.submit());
   }
   async submit() {
     for (const f of this.fields) {
       if (f.required && !this.values[f.key]?.trim()) {
-        new import_obsidian4.Notice(`${f.name} is needed`);
+        new import_obsidian6.Notice(`${f.name} is needed`);
         return;
       }
     }
@@ -1938,7 +2733,7 @@ function formulaPreview(value, note) {
   appendFormula(note, hillFormula(parsed.counts) + chargeLabel(parsed.charge));
   note.appendText(` \xB7 ${formatMolarMass(molarMass(parsed.counts))} g/mol`);
 }
-var MolarMassModal = class extends import_obsidian4.Modal {
+var MolarMassModal = class extends import_obsidian6.Modal {
   constructor(app, editor) {
     super(app);
     this.editor = editor;
@@ -1947,7 +2742,7 @@ var MolarMassModal = class extends import_obsidian4.Modal {
   onOpen() {
     this.setTitle("Molar mass");
     const out = this.contentEl.createDiv({ cls: "chem-nb-calc" });
-    new import_obsidian4.Setting(this.contentEl).setName("Formula").setDesc("Abbreviations work: [Cp*IrCl2]2, Pd(PPh3)4, [nBu4N][PF6], CuSO4\xB75H2O.").addText((t) => {
+    new import_obsidian6.Setting(this.contentEl).setName("Formula").setDesc("Abbreviations work: [Cp*IrCl2]2, Pd(PPh3)4, [nBu4N][PF6], CuSO4\xB75H2O.").addText((t) => {
       t.setPlaceholder("C10H8N2").onChange((v) => {
         this.value = v;
         this.show(out);
@@ -1955,7 +2750,7 @@ var MolarMassModal = class extends import_obsidian4.Modal {
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
     this.contentEl.appendChild(out);
-    const buttons = new import_obsidian4.Setting(this.contentEl);
+    const buttons = new import_obsidian6.Setting(this.contentEl);
     if (this.editor) {
       buttons.addButton(
         (b) => b.setButtonText("Insert molar mass").onClick(() => this.insert((f, mw) => `${f} (${mw} g/mol)`))
@@ -1984,7 +2779,7 @@ var MolarMassModal = class extends import_obsidian4.Modal {
   insert(make) {
     const parsed = tryParseFormula(this.value);
     if (!parsed || !this.editor) {
-      new import_obsidian4.Notice("Type a formula first");
+      new import_obsidian6.Notice("Type a formula first");
       return;
     }
     this.editor.replaceSelection(make(hillFormula(parsed.counts), formatMolarMass(molarMass(parsed.counts)), this.value.trim()));
@@ -1994,7 +2789,7 @@ var MolarMassModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var ChoiceModal = class extends import_obsidian4.SuggestModal {
+var ChoiceModal = class extends import_obsidian6.SuggestModal {
   constructor(app, choices, placeholder, onChoose) {
     super(app);
     this.choices = choices;
@@ -2014,7 +2809,7 @@ var ChoiceModal = class extends import_obsidian4.SuggestModal {
 };
 
 // src/ui/rdkit.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 
 // src/chem/molecule.ts
 var SYMBOL_BY_Z = [];
@@ -2060,7 +2855,7 @@ var loading;
 function getRdkit(app, pluginDir) {
   if (!loading) {
     loading = (async () => {
-      const dir = (0, import_obsidian5.normalizePath)(`${pluginDir}/rdkit`);
+      const dir = (0, import_obsidian7.normalizePath)(`${pluginDir}/rdkit`);
       const js = await app.vault.adapter.read(`${dir}/RDKit_minimal.js`);
       const wasm = await app.vault.adapter.readBinary(`${dir}/RDKit_minimal.wasm`);
       const module2 = { exports: {} };
@@ -2188,9 +2983,9 @@ function toNumber(field, decimalComma) {
   if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(f)) return NaN;
   return parseFloat(f);
 }
-function detectDelimiter(lines) {
-  const numeric = lines.filter((l) => /\d/.test(l) && /^[\s\d.,;eE+\-"]+$/.test(l));
-  const sample = (numeric.length >= 2 ? numeric : lines.filter((l) => /\d/.test(l))).slice(-50);
+function detectDelimiter(lines2) {
+  const numeric = lines2.filter((l) => /\d/.test(l) && /^[\s\d.,;eE+\-"]+$/.test(l));
+  const sample = (numeric.length >= 2 ? numeric : lines2.filter((l) => /\d/.test(l))).slice(-50);
   const score = (d) => {
     const counts = sample.map((l) => l.split(d).length - 1);
     const nonzero = counts.filter((c2) => c2 > 0);
@@ -2211,9 +3006,9 @@ function detectDelimiter(lines) {
 }
 function parseColumns(text, xWant, yWant) {
   const warnings = [];
-  const lines = text.split(/\r?\n/);
-  const delimiter = detectDelimiter(lines);
-  const rows = lines.map((l) => l.trim() ? splitFields(l.replace(/^\uFEFF/, ""), delimiter) : []);
+  const lines2 = text.split(/\r?\n/);
+  const delimiter = detectDelimiter(lines2);
+  const rows = lines2.map((l) => l.trim() ? splitFields(l.replace(/^\uFEFF/, ""), delimiter) : []);
   const decimalComma = delimiter !== "," && rows.some((r) => r.some((f) => /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(f)));
   const firstData = rows.findIndex((r) => r.filter((f) => Number.isFinite(toNumber(f, decimalComma))).length >= 2);
   if (firstData < 0) return { x: [], y: [], headers: [], warnings: ["no numeric data found"] };
@@ -2254,10 +3049,10 @@ function parseColumns(text, xWant, yWant) {
   const headers = (headerLines[0] ?? []).map((h) => h.replace(/^"|"$/g, ""));
   return { x, y, xHeader: headerFor(xr.col, xr.header), yHeader: headerFor(yr.col, yr.header), headers, warnings };
 }
-function inlineColumns(lines) {
+function inlineColumns(lines2) {
   const x = [];
   const y = [];
-  for (const l of lines) {
+  for (const l of lines2) {
     const parts = l.split(/[|,;\t]|\s+/).map((p) => p.trim()).filter(Boolean);
     if (parts.length < 2) continue;
     const a = toNumber(parts[0].replace(/\u2212/g, "-"), false);
@@ -3157,14 +3952,14 @@ function parsePotentials(source) {
     rows: [],
     messages: []
   };
-  const lines = blockLines(source);
+  const lines2 = blockLines(source);
   const pending = [];
   const customFc = [];
   const findRef = (name) => {
     const k = normRef(name);
     return [...REFERENCES, ...res.custom].find((r) => r.aliases.includes(k) || normRef(r.label) === k);
   };
-  for (const { n, text } of lines) {
+  for (const { n, text } of lines2) {
     const kv = keyValue(text);
     if (kv && kv.key === "ph") {
       const v = num(kv.value);
@@ -3526,8 +4321,8 @@ var kj = (v) => `${signed(v * KJ_PER_KCAL, 1)} kJ/mol`;
 var volt = (v) => `${signed(v, 3)} V`;
 function parseThermo(source) {
   const res = { temperature: 298.15, rows: [], messages: [] };
-  const lines = blockLines(source);
-  for (const { text } of lines) {
+  const lines2 = blockLines(source);
+  for (const { text } of lines2) {
     const kv = keyValue(text);
     if (kv && (kv.key === "t" || kv.key === "temperature")) {
       const m = /^(-?\d+\.?\d*)\s*(K|°C|C)?$/.exec(kv.value);
@@ -3539,7 +4334,7 @@ function parseThermo(source) {
   const RTln10 = GAS_CONSTANT * T * Math.LN10 / 1e3 / KJ_PER_KCAL;
   const F = FARADAY / 1e3 / KJ_PER_KCAL;
   const nernst = GAS_CONSTANT * T * Math.LN10 / FARADAY;
-  for (const { n, text } of lines) {
+  for (const { n, text } of lines2) {
     const kv = keyValue(text);
     if (!kv || kv.key === "t" || kv.key === "temperature") continue;
     const parts = cells(kv.value);
@@ -3902,7 +4697,7 @@ function renderTurnover(source, el) {
 }
 
 // src/ui/render-hazards.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 function pictogram(parent, code) {
   const b = parent.createSpan({ cls: "chem-nb-ghs", attr: { title: `${code}: ${PICTOGRAMS[code] ?? ""}` } });
   b.createSpan({ cls: "chem-nb-ghs-diamond" }).createSpan({ cls: "chem-nb-ghs-num", text: code.replace("GHS0", "") });
@@ -3922,7 +4717,7 @@ function renderHazards(app, source, el, sourcePath) {
   for (const r of parsed.rows) if (r.link && r.codes.length === 0) r.codes = noteHazards(app, r.link, sourcePath);
   if (parsed.rows.length === 0) {
     const own = app.vault.getAbstractFileByPath(sourcePath);
-    if (own instanceof import_obsidian6.TFile) {
+    if (own instanceof import_obsidian8.TFile) {
       const fm = app.metadataCache.getFileCache(own)?.frontmatter;
       const codes = fm ? [...codesFromProperty(fm.hazards), ...codesFromProperty(fm.ghs)] : [];
       if (codes.length) parsed.rows.push({ line: 0, name: String(fm?.name ?? own.basename), codes });
@@ -4144,10 +4939,10 @@ function renderChemref(source, el) {
 }
 
 // src/ui/render-cv.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 function resolveFile(app, link, sourcePath) {
   const f = app.metadataCache.getFirstLinkpathDest(link, sourcePath) ?? app.vault.getAbstractFileByPath(link);
-  return f instanceof import_obsidian7.TFile ? f : void 0;
+  return f instanceof import_obsidian9.TFile ? f : void 0;
 }
 async function loadTraces(app, opts, sourcePath, warnings) {
   const { offset } = referencing(opts);
@@ -5382,8 +6177,8 @@ function parseReagents(source, lookup) {
   const table = { rows: [], messages: [] };
   let scaleText;
   let volumeText2;
-  const lines = source.split(/\r?\n/);
-  lines.forEach((rawLine, i) => {
+  const lines2 = source.split(/\r?\n/);
+  lines2.forEach((rawLine, i) => {
     const line = rawLine.replace(/\s+#.*$/, "").trim();
     if (!line || line.startsWith("#")) return;
     const trimmed = line.replace(/^\|/, "").replace(/\|$/, "").trim();
@@ -5691,7 +6486,7 @@ function renderScreen(source, el) {
 }
 
 // src/ui/render-structure.ts
-var import_obsidian8 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 function loadingNote(root) {
   return root.createDiv({ cls: "chem-nb-muted chem-nb-note", text: "Drawing with RDKit\u2026" });
 }
@@ -5737,7 +6532,7 @@ async function renderSmiles(source, el, ctx) {
   }
   if (items.length === 0) {
     const file = ctx.app.vault.getAbstractFileByPath(ctx.sourcePath);
-    const fm = file instanceof import_obsidian8.TFile ? ctx.app.metadataCache.getFileCache(file)?.frontmatter : void 0;
+    const fm = file instanceof import_obsidian10.TFile ? ctx.app.metadataCache.getFileCache(file)?.frontmatter : void 0;
     if (typeof fm?.smiles === "string" && fm.smiles.trim()) items.push({ input: fm.smiles.trim() });
   }
   if (items.length === 0) {
@@ -5981,7 +6776,7 @@ function renderTlc(source, el) {
 }
 
 // src/ui/search.ts
-var import_obsidian9 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 
 // src/chem/massmatch.ts
 var DEFAULT_IONS = ["[M]+", "[M+H]+", "[M+Na]+", "[M+K]+", "[M+NH4]+", "[M-Cl]+", "[M-H]-", "[M+Cl]-", "[2M+H]+", "[M+2H]2+", "[M-2Cl]2+", "[M-H2O+H]+"];
@@ -6012,7 +6807,7 @@ function matchMass(target, candidates, ions = DEFAULT_IONS, tolPpm = 10, tolMill
 }
 
 // src/ui/search.ts
-var StructureSearchModal = class extends import_obsidian9.Modal {
+var StructureSearchModal = class extends import_obsidian11.Modal {
   constructor(app, pluginDir, notes) {
     super(app);
     this.query = "";
@@ -6025,7 +6820,7 @@ var StructureSearchModal = class extends import_obsidian9.Modal {
     this.modalEl.addClass("chem-nb-search-modal");
     const { contentEl } = this;
     contentEl.createDiv({ cls: "chem-nb-muted", text: "Searches every note with a smiles property (compound notes, products). Runs locally with the bundled RDKit." });
-    new import_obsidian9.Setting(contentEl).setName("SMILES or SMARTS").addText((t) => {
+    new import_obsidian11.Setting(contentEl).setName("SMILES or SMARTS").addText((t) => {
       t.setPlaceholder("e.g. c1ccncc1-c1ccccn1 or [Ir]").onChange((v) => this.query = v.trim());
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -6035,10 +6830,10 @@ var StructureSearchModal = class extends import_obsidian9.Modal {
       });
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
-    new import_obsidian9.Setting(contentEl).setName("Match").addDropdown(
+    new import_obsidian11.Setting(contentEl).setName("Match").addDropdown(
       (d) => d.addOptions({ substructure: "contains this substructure", similarity: "similar (Morgan fingerprint, Tanimoto)", exact: "same molecule" }).setValue(this.mode).onChange((v) => this.mode = v)
     );
-    new import_obsidian9.Setting(contentEl).addButton((b) => b.setButtonText("Search").setCta().onClick(() => this.run()));
+    new import_obsidian11.Setting(contentEl).addButton((b) => b.setButtonText("Search").setCta().onClick(() => this.run()));
     this.results = contentEl.createDiv({ cls: "chem-nb-search-results" });
   }
   async run() {
@@ -6099,7 +6894,7 @@ var StructureSearchModal = class extends import_obsidian9.Modal {
     this.contentEl.empty();
   }
 };
-var MassFinderModal = class extends import_obsidian9.Modal {
+var MassFinderModal = class extends import_obsidian11.Modal {
   constructor(app, candidates) {
     super(app);
     this.target = "";
@@ -6110,7 +6905,7 @@ var MassFinderModal = class extends import_obsidian9.Modal {
     this.setTitle("What is this peak?");
     const { contentEl } = this;
     contentEl.createDiv({ cls: "chem-nb-muted", text: "Compares an observed m/z with common ions ([M]\u207A, [M+H]\u207A, [M+Na]\u207A, [M\u2212Cl]\u207A, [M+2H]\xB2\u207A \u2026) of every note that has a formula property." });
-    new import_obsidian9.Setting(contentEl).setName("Observed m/z").addText((t) => {
+    new import_obsidian11.Setting(contentEl).setName("Observed m/z").addText((t) => {
       t.setPlaceholder("e.g. 519.1166").onChange((v) => this.target = v);
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -6120,8 +6915,8 @@ var MassFinderModal = class extends import_obsidian9.Modal {
       });
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
-    new import_obsidian9.Setting(contentEl).setName("Tolerance (ppm)").addText((t) => t.setValue(this.tol).onChange((v) => this.tol = v));
-    new import_obsidian9.Setting(contentEl).addButton((b) => b.setButtonText("Find").setCta().onClick(() => this.run()));
+    new import_obsidian11.Setting(contentEl).setName("Tolerance (ppm)").addText((t) => t.setValue(this.tol).onChange((v) => this.tol = v));
+    new import_obsidian11.Setting(contentEl).addButton((b) => b.setButtonText("Find").setCta().onClick(() => this.run()));
     this.out = contentEl.createDiv();
   }
   run() {
@@ -6167,7 +6962,8 @@ var FALLBACK_TEMPLATES = {
   project: "---\ntype: project\ncode: {{code}}\nstarted: {{date}}\nstatus: active\ntags:\n  - project\n---\n# {{title}}\n\n## Aim\n{{goal}}\n",
   compound: "---\ntype: compound\nname: {{title}}\nformula: {{formula}}\nmw: {{mw}}\nsmiles: {{smiles}}\ninchikey: {{inchikey}}\ncas: {{cas}}\ntags:\n  - compound\n---\n# {{title}}\n",
   paper: "---\ntype: paper\ndoi: {{doi}}\ntitle: {{title}}\nauthors: {{authors}}\njournal: {{journal}}\nyear: {{year}}\ntags:\n  - paper\n---\n# {{title}}\n\n{{citation}}\n",
-  note: "---\ntype: {{kind}}\ndate: {{date}}\nauthor: {{author}}\ntags:\n  - {{kind}}\n---\n# {{title}}\n"
+  note: "---\ntype: {{kind}}\ndate: {{date}}\nauthor: {{author}}\ntags:\n  - {{kind}}\n---\n# {{title}}\n",
+  notebook: '---\ntype: notebook\nnotebook: {{notebook}}\nstarted: {{date}}\nauthor: {{author}}\ndescription: {{description}}\ntags:\n  - notebook\n---\n# {{title}}\n\n```dataview\nTABLE WITHOUT ID page AS "Page", link(file.path, id) AS "ID", title AS "Title", date AS "Date", status AS "Status"\nFROM "{{experiments_folder}}"\nWHERE type = "experiment" AND notebook = this.notebook\nSORT page ASC\n```\n'
 };
 var SNIPPETS = {
   reagents: {
@@ -6215,7 +7011,7 @@ var SNIPPETS = {
   chemref: { name: "Insert reference table", text: "```chemref\nnmr-solvents\n```\n" }
 };
 var DATA_EXT = /\.(csv|txt|dat|tsv|asc|mpt)$/i;
-var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
+var ChemNotebookPlugin = class extends import_obsidian12.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -6228,18 +7024,30 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
     this.addSettingTab(new ChemNotebookSettingTab(this.app, this));
     this.registerBlocks();
     this.registerView(BOARD_VIEW, (leaf) => new BoardView(leaf, { statuses: () => this.statuses(), experiments: () => this.experimentFiles() }));
+    this.registerView(WEEK_VIEW, (leaf) => new WeekView(leaf, this.weekHost()));
+    this.activity = new ActivityLog(this.app, () => this.settings.activityLog, (path) => this.isLogExcluded(path));
+    this.app.workspace.onLayoutReady(() => {
+      this.activity.start((unsub) => this.register(unsub));
+      this.remindCheckin();
+    });
     this.addRibbonIcon("flask-conical", "New experiment", () => this.newExperiment());
     this.addRibbonIcon("kanban-square", "Experiment board", () => this.openBoard());
+    this.addRibbonIcon("calendar-check", "Daily check-in and weekly update", () => this.openWeek());
     this.addCommand({ id: "new-experiment", name: "New experiment", callback: () => this.newExperiment() });
     this.addCommand({ id: "new-project", name: "New project", callback: () => this.newProject() });
     this.addCommand({ id: "new-compound", name: "New compound", callback: () => this.newCompound() });
     this.addCommand({ id: "new-paper", name: "New literature note from DOI", callback: () => this.newPaper() });
     this.addCommand({ id: "new-from-template", name: "New note from template (meeting, protocol, instrument\u2026)", callback: () => this.newFromTemplate() });
     this.addCommand({ id: "open-board", name: "Open experiment board", callback: () => this.openBoard() });
+    this.addCommand({ id: "daily-checkin", name: "Daily check-in (questions for the weekly update)", callback: () => this.openWeek() });
+    this.addCommand({ id: "weekly-update", name: "Write the weekly update email", callback: () => this.openWeek() });
+    this.addCommand({ id: "new-notebook", name: "Start a new notebook (pages start again at 1)", callback: () => this.startNotebook() });
+    this.addCommand({ id: "goto-page", name: "Go to notebook page\u2026", callback: () => this.gotoPage() });
+    this.addCommand({ id: "open-notebook", name: "Open the contents of the current notebook", callback: () => void this.openNotebookContents(this.settings.notebook) });
     this.addCommand({
       id: "molar-mass",
       name: "Molar mass calculator",
-      callback: () => new MolarMassModal(this.app, this.app.workspace.getActiveViewOfType(import_obsidian10.MarkdownView)?.editor).open()
+      callback: () => new MolarMassModal(this.app, this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView)?.editor).open()
     });
     this.addCommand({
       id: "structure-search",
@@ -6263,7 +7071,7 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
               fm.status = status;
               if (status === "done" && !fm.completed) fm.completed = isoDate(/* @__PURE__ */ new Date());
             });
-            new import_obsidian10.Notice(`Status: ${status}`);
+            new import_obsidian12.Notice(`Status: ${status}`);
           }).open();
         }
         return true;
@@ -6368,14 +7176,14 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
   }
   experimentFiles() {
     return this.app.vault.getMarkdownFiles().filter((f) => {
-      if (f.path.startsWith((0, import_obsidian10.normalizePath)(this.settings.templatesFolder) + "/")) return false;
+      if (f.path.startsWith((0, import_obsidian12.normalizePath)(this.settings.templatesFolder) + "/")) return false;
       return this.app.metadataCache.getFileCache(f)?.frontmatter?.type === "experiment";
     });
   }
   /** Notes (outside Templates) with a non-empty string property `key`. */
   notesWith(key) {
     const out = [];
-    const templates = (0, import_obsidian10.normalizePath)(this.settings.templatesFolder) + "/";
+    const templates = (0, import_obsidian12.normalizePath)(this.settings.templatesFolder) + "/";
     for (const file of this.app.vault.getMarkdownFiles()) {
       if (file.path.startsWith(templates)) continue;
       const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
@@ -6414,30 +7222,132 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
     return fm ? [...codesFromProperty(fm.hazards), ...codesFromProperty(fm.ghs)] : [];
   }
   markdownIn(folder) {
-    const prefix = (0, import_obsidian10.normalizePath)(folder) + "/";
+    const prefix = (0, import_obsidian12.normalizePath)(folder) + "/";
     return this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix));
   }
   nextExperimentId() {
+    return this.allocate().id;
+  }
+  /** Notebook pages in use (from the experiments' notebook/page properties or IDs). */
+  usedPages() {
+    const out = [];
+    for (const f of this.experimentFiles()) {
+      const p = pageOf(this.app.metadataCache.getFileCache(f)?.frontmatter, f.basename);
+      if (p) out.push(p);
+    }
+    return out;
+  }
+  /** Notebook numbers that have a contents note. */
+  notebookNotes() {
+    const out = /* @__PURE__ */ new Map();
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      const n = typeof fm?.notebook === "number" ? fm.notebook : parseInt(String(fm?.notebook ?? ""), 10);
+      if (fm?.type === "notebook" && n > 0 && !f.path.startsWith((0, import_obsidian12.normalizePath)(this.settings.templatesFolder) + "/")) out.set(n, f);
+    }
+    return out;
+  }
+  /** The ID, folder and (with notebook numbering) notebook and page of the next experiment. */
+  allocate(project = "") {
+    const s = this.settings;
+    if (s.numbering === "notebook") {
+      const next = nextPage(this.usedPages(), s.notebook, s.pagesPerNotebook);
+      return { id: pageId(s.idPrefix, next.notebook, next.page, s.idDigits), folder: `${s.experimentsFolder}/${notebookName(next.notebook)}`, notebook: next.notebook, page: next.page, newNotebook: next.newNotebook };
+    }
     const ids = [];
     for (const f of this.app.vault.getMarkdownFiles()) {
       ids.push(f.basename);
       const id = this.app.metadataCache.getFileCache(f)?.frontmatter?.id;
       if (typeof id === "string") ids.push(id);
     }
-    return nextId(ids, this.settings.idPrefix, this.settings.idDigits);
+    const folder = s.folderPerProject && project ? `${s.experimentsFolder}/${safeFileName(project)}` : s.experimentsFolder;
+    return { id: nextId(ids, s.idPrefix, s.idDigits), folder };
+  }
+  /** Writes notebook and page into a new experiment and makes sure its notebook has a contents note. */
+  async placeOnPage(file, slot) {
+    await this.app.fileManager.processFrontMatter(file, (m) => {
+      if (slot.notebook && slot.page) {
+        m.notebook = slot.notebook;
+        m.page = slot.page;
+      } else {
+        if (m.notebook === "" || m.notebook === null) delete m.notebook;
+        if (m.page === "" || m.page === null) delete m.page;
+      }
+    });
+    if (!slot.notebook) return;
+    if (slot.notebook !== this.settings.notebook) {
+      this.settings.notebook = slot.notebook;
+      await this.saveSettings();
+    }
+    if (!this.notebookNotes().has(slot.notebook)) await this.createNotebookContents(slot.notebook, "", false);
+    if (slot.newNotebook) new import_obsidian12.Notice(`Notebook ${slot.notebook - 1} is full (${this.settings.pagesPerNotebook} pages); started ${notebookName(slot.notebook)}`);
+  }
+  async createNotebookContents(n, description, open) {
+    const template = await this.readTemplate("Notebook", "notebook");
+    const vars = { ...this.baseVars(), notebook: String(n), title: notebookName(n), description, experiments_folder: this.settings.experimentsFolder };
+    const folder = `${this.settings.experimentsFolder}/${notebookName(n)}`;
+    const file = await this.app.vault.create(await this.uniquePath(folder, notebookName(n)), renderTemplate(template, vars));
+    await this.app.fileManager.processFrontMatter(file, (m) => {
+      m.notebook = n;
+    });
+    if (open) await this.app.workspace.getLeaf(false).openFile(file);
+    return file;
+  }
+  async openNotebookContents(n) {
+    const f = this.notebookNotes().get(n) ?? await this.createNotebookContents(n, "", false);
+    await this.app.workspace.getLeaf(false).openFile(f);
+  }
+  startNotebook() {
+    const n = nextNotebook(this.usedPages(), this.settings.notebook, [...this.notebookNotes().keys()]);
+    new FieldsModal(
+      this.app,
+      `Start ${notebookName(n)}`,
+      [{ key: "description", name: "What it is for (optional)", placeholder: "e.g. Ir hydrides, year 2", desc: `New experiments then become pages ${this.settings.idPrefix}-${n}-${"1".padStart(this.settings.idDigits, "0")}, ${this.settings.idPrefix}-${n}-${"2".padStart(this.settings.idDigits, "0")}, \u2026 in ${this.settings.experimentsFolder}/${notebookName(n)}/.` }],
+      "Start notebook",
+      async (v) => {
+        try {
+          this.settings.numbering = "notebook";
+          this.settings.notebook = n;
+          await this.saveSettings();
+          await this.createNotebookContents(n, v.description?.trim() ?? "", true);
+          new import_obsidian12.Notice(`${notebookName(n)} started`);
+        } catch (e) {
+          new import_obsidian12.Notice(`Could not start the notebook: ${e.message}`);
+        }
+      }
+    ).open();
+  }
+  gotoPage() {
+    new FieldsModal(
+      this.app,
+      "Go to notebook page",
+      [{ key: "q", name: "Notebook and page", placeholder: `e.g. ${this.settings.notebook}-12`, desc: "Notebook, then page: 3-47, 3.47 or an ID like SS-3-047. A notebook number alone opens its contents." }],
+      "Open",
+      async (v) => {
+        const q = v.q?.trim() ?? "";
+        if (/^\d+$/.test(q)) return this.openNotebookContents(parseInt(q, 10));
+        const want = parsePageQuery(q);
+        const hit = want && this.experimentFiles().find((f) => {
+          const p = pageOf(this.app.metadataCache.getFileCache(f)?.frontmatter, f.basename);
+          return p?.notebook === want.notebook && p.page === want.page;
+        });
+        if (hit) await this.app.workspace.getLeaf(false).openFile(hit);
+        else new import_obsidian12.Notice(want ? `No page ${want.page} in notebook ${want.notebook} yet` : "Type the notebook and page, e.g. 3-47");
+      }
+    ).open();
   }
   async ensureFolder(path) {
-    const p = (0, import_obsidian10.normalizePath)(path);
+    const p = (0, import_obsidian12.normalizePath)(path);
     if (!p || p === "/") return;
     const existing = this.app.vault.getAbstractFileByPath(p);
-    if (existing instanceof import_obsidian10.TFolder) return;
+    if (existing instanceof import_obsidian12.TFolder) return;
     if (existing) throw new Error(`${p} is a file, not a folder`);
     await this.app.vault.createFolder(p);
   }
   async readTemplate(name, fallback) {
-    const file = this.app.vault.getAbstractFileByPath((0, import_obsidian10.normalizePath)(`${this.settings.templatesFolder}/${name}.md`));
-    if (file instanceof import_obsidian10.TFile) return this.app.vault.read(file);
-    new import_obsidian10.Notice(`Template "${name}" not found in ${this.settings.templatesFolder}; using a minimal one`);
+    const file = this.app.vault.getAbstractFileByPath((0, import_obsidian12.normalizePath)(`${this.settings.templatesFolder}/${name}.md`));
+    if (file instanceof import_obsidian12.TFile) return this.app.vault.read(file);
+    new import_obsidian12.Notice(`Template "${name}" not found in ${this.settings.templatesFolder}; using a minimal one`);
     return FALLBACK_TEMPLATES[fallback];
   }
   timeText(d = /* @__PURE__ */ new Date()) {
@@ -6445,13 +7355,13 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
     return clockTime(d);
   }
   baseVars() {
-    const now = /* @__PURE__ */ new Date();
-    return { date: isoDate(now), time: this.timeText(now), author: this.settings.author };
+    const now2 = /* @__PURE__ */ new Date();
+    return { date: isoDate(now2), time: this.timeText(now2), author: this.settings.author };
   }
   async uniquePath(folder, fileName, ext = "md") {
     await this.ensureFolder(folder);
-    let path = (0, import_obsidian10.normalizePath)(`${folder}/${fileName}.${ext}`);
-    for (let n = 2; this.app.vault.getAbstractFileByPath(path); n++) path = (0, import_obsidian10.normalizePath)(`${folder}/${fileName} ${n}.${ext}`);
+    let path = (0, import_obsidian12.normalizePath)(`${folder}/${fileName}.${ext}`);
+    for (let n = 2; this.app.vault.getAbstractFileByPath(path); n++) path = (0, import_obsidian12.normalizePath)(`${folder}/${fileName} ${n}.${ext}`);
     return path;
   }
   /** Creates a note from a template and opens it. */
@@ -6466,6 +7376,150 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
   experimentTemplates() {
     const names = this.markdownIn(this.settings.templatesFolder).map((f) => f.basename).filter((n) => /^experiment/i.test(n)).sort((a, b) => a.localeCompare(b));
     return names.length ? names : ["Experiment"];
+  }
+  // ---- check-ins and weekly update ---------------------------------------
+  onunload() {
+    void this.activity?.flush();
+  }
+  isLogExcluded(path) {
+    const under = (folder) => path.startsWith((0, import_obsidian12.normalizePath)(folder) + "/");
+    return under(this.settings.templatesFolder) || under(this.settings.checkinsFolder) || under(this.settings.reportsFolder) || under(this.settings.exportsFolder);
+  }
+  async openWeek() {
+    const existing = this.app.workspace.getLeavesOfType(WEEK_VIEW)[0];
+    const leaf = existing ?? this.app.workspace.getLeaf("tab");
+    if (!existing) await leaf.setViewState({ type: WEEK_VIEW, active: true });
+    this.app.workspace.revealLeaf(leaf);
+  }
+  checkinPath(day) {
+    return (0, import_obsidian12.normalizePath)(`${this.settings.checkinsFolder}/${day}.md`);
+  }
+  /** True when today's check-in is not answered yet. */
+  needsCheckin() {
+    return !this.app.vault.getAbstractFileByPath(this.checkinPath(isoDay(/* @__PURE__ */ new Date())));
+  }
+  /** In Obsidian: a notice once a day. The website shows its own banner. */
+  remindCheckin() {
+    if (!this.settings.checkinReminder || this.app.isWebApp || !this.needsCheckin()) return;
+    const key = `chem-notebook-reminded-${this.app.vault.getName()}`;
+    const today = isoDay(/* @__PURE__ */ new Date());
+    if (window.localStorage.getItem(key) === today) return;
+    window.localStorage.setItem(key, today);
+    const n = new import_obsidian12.Notice("Daily check-in: 5 quick questions for your weekly update. Click to answer.", 15e3);
+    n.noticeEl.addEventListener("click", () => void this.openWeek());
+  }
+  noteInfos() {
+    const out = [];
+    for (const f of this.app.vault.getFiles()) {
+      if (this.isLogExcluded(f.path)) continue;
+      const fm = f.extension === "md" ? this.app.metadataCache.getFileCache(f)?.frontmatter : void 0;
+      if (Array.isArray(fm?.tags) && fm.tags.includes("example")) continue;
+      const str = (v) => v === void 0 || v === null ? void 0 : String(v);
+      const page = pageOf(fm, f.basename);
+      out.push({
+        path: f.path,
+        type: str(fm?.type),
+        id: str(fm?.id),
+        title: str(fm?.title) ?? (f.extension === "md" ? f.basename : f.name),
+        notebook: page?.notebook,
+        page: page?.page,
+        status: str(fm?.status),
+        project: str(fm?.project),
+        date: str(fm?.date),
+        completed: str(fm?.completed),
+        yield: fm?.yield,
+        mtime: f.stat.mtime
+      });
+    }
+    return out;
+  }
+  async weekReport(w) {
+    const events = await this.activity.read(w.from, w.to);
+    const data = (0, import_obsidian12.normalizePath)(this.settings.dataFolder) + "/";
+    return buildWeek(events, this.noteInfos(), w.from, w.to, (p) => p.startsWith(data) || !/\.(md|base)$/.test(p));
+  }
+  async readCheckinFile(day) {
+    const f = this.app.vault.getAbstractFileByPath(this.checkinPath(day));
+    return f instanceof import_obsidian12.TFile ? parseCheckin(await this.app.vault.read(f), day) : null;
+  }
+  weekHost() {
+    const s = this.settings;
+    return {
+      endDay: () => s.weekEndDay,
+      endHour: () => s.weekEndHour,
+      supervisorEmail: () => s.supervisorEmail,
+      checkinFile: (day) => {
+        const f = this.app.vault.getAbstractFileByPath(this.checkinPath(day));
+        return f instanceof import_obsidian12.TFile ? f : null;
+      },
+      readCheckin: (day) => this.readCheckinFile(day),
+      lastCheckinBefore: async (day) => {
+        const prefix = (0, import_obsidian12.normalizePath)(s.checkinsFolder) + "/";
+        const days = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}$/.test(f.basename) && f.basename < day).map((f) => f.basename).sort();
+        return days.length ? this.readCheckinFile(days[days.length - 1]) : null;
+      },
+      saveCheckin: async (c2) => {
+        const text = checkinNote(c2, weekOfDay(c2.date, s.weekEndDay, s.weekEndHour));
+        const path = this.checkinPath(c2.date);
+        const f = this.app.vault.getAbstractFileByPath(path);
+        if (f instanceof import_obsidian12.TFile) {
+          await this.app.vault.modify(f, text);
+          return f;
+        }
+        await this.ensureFolder(s.checkinsFolder);
+        return this.app.vault.create(path, text);
+      },
+      todayLines: async () => {
+        const from = /* @__PURE__ */ new Date();
+        from.setHours(0, 0, 0, 0);
+        const to = new Date(from);
+        to.setDate(to.getDate() + 1);
+        return dayLines(await this.weekReport({ from, to }));
+      },
+      writeWeekly: (w) => this.writeWeekly(w),
+      saveWeeklyText: async (file, text) => {
+        const old = await this.app.vault.read(file);
+        const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(old)?.[0] ?? "";
+        await this.app.vault.modify(file, fm + text);
+      },
+      openFile: (file) => this.app.workspace.getLeaf(false).openFile(file)
+    };
+  }
+  /** Writes the weekly update for a week into Reports/ and returns the email text. */
+  async writeWeekly(w) {
+    const s = this.settings;
+    const checkins = [];
+    const prefix = (0, import_obsidian12.normalizePath)(s.checkinsFolder) + "/";
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!f.path.startsWith(prefix) || !/^\d{4}-\d{2}-\d{2}$/.test(f.basename)) continue;
+      const wk = weekOfDay(f.basename, s.weekEndDay, s.weekEndHour);
+      if (wk.to.getTime() === w.to.getTime()) checkins.push(parseCheckin(await this.app.vault.read(f), f.basename));
+    }
+    const report = await this.weekReport(w);
+    const name = s.signature || s.author;
+    const vars = weeklyVars(checkins, report, { supervisor: s.supervisorName, name }, w);
+    const tf = this.app.vault.getAbstractFileByPath((0, import_obsidian12.normalizePath)(`${s.templatesFolder}/Weekly update.md`));
+    const template = tf instanceof import_obsidian12.TFile ? await this.app.vault.read(tf) : DEFAULT_WEEKLY_EMAIL;
+    const text = fillWeekly(template, vars);
+    const subject = emailSubject(w, name);
+    const end = isoDay(w.to);
+    const fm = `---
+type: report
+kind: weekly-update
+week_ending: ${end}
+checkins: ${checkins.length}
+tags:
+  - report
+---
+`;
+    const path = (0, import_obsidian12.normalizePath)(`${s.reportsFolder}/Weekly update ${end}.md`);
+    let file = this.app.vault.getAbstractFileByPath(path);
+    if (file instanceof import_obsidian12.TFile) await this.app.vault.modify(file, fm + text);
+    else {
+      await this.ensureFolder(s.reportsFolder);
+      file = await this.app.vault.create(path, fm + text);
+    }
+    return { file, text, subject };
   }
   // ---- commands ----------------------------------------------------------
   async openBoard() {
@@ -6492,19 +7546,22 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
       () => this.nextExperimentId(),
       async (input) => {
         try {
-          const id = this.nextExperimentId();
+          const slot = this.allocate(input.project);
+          const id = slot.id;
           const template = await this.readTemplate(input.template, "experiment");
-          const folder = this.settings.folderPerProject && input.project ? `${this.settings.experimentsFolder}/${safeFileName(input.project)}` : this.settings.experimentsFolder;
           const vars = {
             ...this.baseVars(),
             id,
             title: input.title,
             project: input.project ? `[[${input.project}]]` : "",
-            project_name: input.project
+            project_name: input.project,
+            notebook: slot.notebook ? String(slot.notebook) : "",
+            page: slot.page ? String(slot.page) : ""
           };
-          await this.createNote(folder, safeFileName(`${id} ${input.title}`), template, vars);
+          const file = await this.createNote(slot.folder, safeFileName(`${id} ${input.title}`), template, vars);
+          await this.placeOnPage(file, slot);
         } catch (e) {
-          new import_obsidian10.Notice(`Could not create the experiment: ${e.message}`);
+          new import_obsidian12.Notice(`Could not create the experiment: ${e.message}`);
         }
       },
       { project, template: templates.find((t) => /synthesis/i.test(t)) ?? templates[0] }
@@ -6521,12 +7578,14 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
       "Create copy",
       async (v) => {
         try {
-          const id = this.nextExperimentId();
+          const project = String(fm.project ?? "").replace(/^\[\[|\]\]$/g, "").split("|")[0];
+          const slot = this.allocate(project);
+          const id = slot.id;
           const title = v.title?.trim() || `${oldTitle} (repeat)`;
           const text = await this.app.vault.read(file);
           const fmBlock = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text)?.[0] ?? "";
           const body = retitleHeading(stripFrontmatter(text), oldId, id, title);
-          const folder = file.parent?.path ?? this.settings.experimentsFolder;
+          const folder = slot.notebook ? slot.folder : file.parent?.path ?? this.settings.experimentsFolder;
           const copy = await this.app.vault.create(await this.uniquePath(folder, safeFileName(`${id} ${title}`)), fmBlock + body);
           await this.app.fileManager.processFrontMatter(copy, (m) => {
             m.id = id;
@@ -6538,9 +7597,10 @@ var ChemNotebookPlugin = class extends import_obsidian10.Plugin {
             delete m.completed;
             delete m.yield;
           });
+          await this.placeOnPage(copy, slot);
           await this.app.workspace.getLeaf(false).openFile(copy);
         } catch (e) {
-          new import_obsidian10.Notice(`Could not copy the experiment: ${e.message}`);
+          new import_obsidian12.Notice(`Could not copy the experiment: ${e.message}`);
         }
       }
     ).open();
@@ -6560,7 +7620,7 @@ ${row}`, { line: n, ch: line.length });
   insertDataBlock(editor) {
     const files = this.app.vault.getFiles().filter((f) => DATA_EXT.test(f.name) || /\.(mol|sdf|smi)$/i.test(f.name));
     if (!files.length) {
-      new import_obsidian10.Notice(`No data files found (put .csv/.txt instrument exports in ${this.settings.dataFolder}/)`);
+      new import_obsidian12.Notice(`No data files found (put .csv/.txt instrument exports in ${this.settings.dataFolder}/)`);
       return;
     }
     const byPath = new Map(files.map((f) => [f.path, f]));
@@ -6582,11 +7642,11 @@ ${row}`, { line: n, ch: line.length });
   async copySi(file) {
     const text = siText(await this.app.vault.read(file), { freq: this.settings.nmrFrequency, solvent: this.settings.nmrSolvent });
     if (!text.trim()) {
-      new import_obsidian10.Notice("No Characterization section with data found in this note");
+      new import_obsidian12.Notice("No Characterization section with data found in this note");
       return;
     }
     await navigator.clipboard.writeText(text);
-    new import_obsidian10.Notice("Characterization text copied");
+    new import_obsidian12.Notice("Characterization text copied");
   }
   compileSi() {
     const all = "All experiments with status done";
@@ -6606,7 +7666,7 @@ ${text}
 `);
       }
       if (!n) {
-        new import_obsidian10.Notice("None of these experiments has a Characterization section with data yet");
+        new import_obsidian12.Notice("None of these experiments has a Characterization section with data yet");
         return;
       }
       const date = isoDate(/* @__PURE__ */ new Date());
@@ -6636,21 +7696,21 @@ ${parts.join("\n")}`;
     const rows = this.experimentFiles().map((f) => ({ ...this.app.metadataCache.getFileCache(f)?.frontmatter ?? {}, file: f.path })).sort((a, b) => String(a.id ?? "").localeCompare(String(b.id ?? ""), void 0, { numeric: true }));
     const path = await this.uniquePath(this.settings.exportsFolder, `experiments ${isoDate(/* @__PURE__ */ new Date())}`, "csv");
     await this.app.vault.create(path, toCsv(rows, cols));
-    new import_obsidian10.Notice(`Saved ${rows.length} experiments to ${path}`);
+    new import_obsidian12.Notice(`Saved ${rows.length} experiments to ${path}`);
   }
   async exportBibtex() {
     const papers = this.app.vault.getMarkdownFiles().map((f) => this.app.metadataCache.getFileCache(f)?.frontmatter).filter((fm) => fm?.type === "paper" && typeof fm.title === "string" && !String(fm.title).includes("{{"));
     if (!papers.length) {
-      new import_obsidian10.Notice("No literature notes (type: paper) found");
+      new import_obsidian12.Notice("No literature notes (type: paper) found");
       return;
     }
-    const path = (0, import_obsidian10.normalizePath)(`${this.settings.exportsFolder}/library.bib`);
+    const path = (0, import_obsidian12.normalizePath)(`${this.settings.exportsFolder}/library.bib`);
     await this.ensureFolder(this.settings.exportsFolder);
     const text = papers.map(bibtex).join("\n");
     const existing = this.app.vault.getAbstractFileByPath(path);
-    if (existing instanceof import_obsidian10.TFile) await this.app.vault.modify(existing, text);
+    if (existing instanceof import_obsidian12.TFile) await this.app.vault.modify(existing, text);
     else await this.app.vault.create(path, text);
-    new import_obsidian10.Notice(`Saved ${papers.length} references to ${path}`);
+    new import_obsidian12.Notice(`Saved ${papers.length} references to ${path}`);
   }
   newProject() {
     new FieldsModal(
@@ -6667,7 +7727,7 @@ ${parts.join("\n")}`;
           const template = await this.readTemplate("Project", "project");
           await this.createNote(this.settings.projectsFolder, safeFileName(v.title), template, { ...this.baseVars(), ...v });
         } catch (e) {
-          new import_obsidian10.Notice(`Could not create the project: ${e.message}`);
+          new import_obsidian12.Notice(`Could not create the project: ${e.message}`);
         }
       }
     ).open();
@@ -6696,7 +7756,7 @@ ${parts.join("\n")}`;
               vars.inchikey = info.inchikey ?? "";
               if (!v.formula?.trim()) v.formula = info.formula;
             } catch (e) {
-              new import_obsidian10.Notice(`SMILES not used: ${e.message}`);
+              new import_obsidian12.Notice(`SMILES not used: ${e.message}`);
             }
           }
           const parsed = tryParseFormula(v.formula || v.title);
@@ -6706,7 +7766,7 @@ ${parts.join("\n")}`;
           const template = await this.readTemplate("Compound", "compound");
           await this.createNote(this.settings.compoundsFolder, safeFileName(v.title), template, vars);
         } catch (e) {
-          new import_obsidian10.Notice(`Could not create the compound: ${e.message}`);
+          new import_obsidian12.Notice(`Could not create the compound: ${e.message}`);
         }
       }
     ).open();
@@ -6715,7 +7775,7 @@ ${parts.join("\n")}`;
     const skip = /^(experiment|compound|paper|project|daily)/i;
     const names = this.markdownIn(this.settings.templatesFolder).map((f) => f.basename).filter((n) => !skip.test(n)).sort();
     if (!names.length) {
-      new import_obsidian10.Notice(`No other templates in ${this.settings.templatesFolder}/`);
+      new import_obsidian12.Notice(`No other templates in ${this.settings.templatesFolder}/`);
       return;
     }
     new ChoiceModal(this.app, names, "Template", (name) => {
@@ -6738,25 +7798,25 @@ ${parts.join("\n")}`;
       async (v) => {
         const doi = cleanDoi(v.doi);
         if (!doi) {
-          new import_obsidian10.Notice("That doesn't look like a DOI (10.xxxx/...)");
+          new import_obsidian12.Notice("That doesn't look like a DOI (10.xxxx/...)");
           return;
         }
         const existing = this.markdownIn(this.settings.literatureFolder).find(
           (f) => String(this.app.metadataCache.getFileCache(f)?.frontmatter?.doi ?? "").toLowerCase() === doi.toLowerCase()
         );
         if (existing) {
-          new import_obsidian10.Notice("You already have a note for this paper");
+          new import_obsidian12.Notice("You already have a note for this paper");
           await this.app.workspace.getLeaf(false).openFile(existing);
           return;
         }
         let vars = { doi, title: "", authors: "", journal: "", year: "", volume: "", issue: "", pages: "", abstract: "", citation: `https://doi.org/${doi}` };
         if (this.settings.allowCrossref) {
           try {
-            const res = await (0, import_obsidian10.requestUrl)({ url: `https://api.crossref.org/works/${encodeURIComponent(doi)}`, throw: false });
+            const res = await (0, import_obsidian12.requestUrl)({ url: `https://api.crossref.org/works/${encodeURIComponent(doi)}`, throw: false });
             if (res.status === 200) vars = crossrefVars(res.json.message);
-            else new import_obsidian10.Notice(res.status === 404 ? `Crossref has no record of ${doi}; fill the note in by hand` : `Crossref answered ${res.status}; fill the note in by hand`);
+            else new import_obsidian12.Notice(res.status === 404 ? `Crossref has no record of ${doi}; fill the note in by hand` : `Crossref answered ${res.status}; fill the note in by hand`);
           } catch (e) {
-            new import_obsidian10.Notice(`Could not reach Crossref (${e.message}); fill the note in by hand`);
+            new import_obsidian12.Notice(`Could not reach Crossref (${e.message}); fill the note in by hand`);
           }
         }
         const template = await this.readTemplate("Paper", "paper");

@@ -118,7 +118,7 @@ path: 1 cm
 
 ### `cv`: voltammograms
 ```cv
-file: Data/EX-002 ferrocene (simulated).csv
+file: Data/EX-1-002 ferrocene (simulated).csv
 label: 1 mM ferrocene (simulated)
 peaks: true
 ```
@@ -145,13 +145,13 @@ fc: 0.090 V vs Ag/AgNO3
 
 ### `ca`: electrolysis trace and charge
 ```ca
-file: Data/EX-003 CPE current (simulated).csv
+file: Data/EX-1-003 CPE current (simulated).csv
 substrate: 100 µmol | 2 e
 ```
 
 ### `faradaic`: Faradaic efficiency (charge typed, or integrated from a file)
 ```faradaic
-file: Data/EX-003 CPE current (simulated).csv
+file: Data/EX-1-003 CPE current (simulated).csv
 catalyst: 2.0 µmol
 1-phenylethanol | 2 e | 48.0 µmol
 H2 | 2 e | 22.5 µmol
@@ -173,7 +173,7 @@ y: GC peak area
 10 | 20900
 20 | 41300
 40 | 83100
-unknown: EX-003 headspace | 46600
+unknown: EX-1-003 headspace | 46600
 ```
 
 ## Thermochemistry and bonding

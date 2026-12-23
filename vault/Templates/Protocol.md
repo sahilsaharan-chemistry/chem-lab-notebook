@@ -44,5 +44,5 @@ Solvent | 5 mL | solvent
 LIST title
 FROM [[]]
 WHERE type = "experiment"
-SORT id DESC
+SORT notebook DESC, page DESC, id DESC
 ```

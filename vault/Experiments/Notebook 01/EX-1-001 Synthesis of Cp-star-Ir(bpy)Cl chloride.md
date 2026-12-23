@@ -1,7 +1,9 @@
 ---
 type: experiment
 kind: synthesis
-id: EX-001
+id: EX-1-001
+notebook: 1
+page: 1
 title: "Synthesis of [Cp*Ir(bpy)Cl]Cl"
 date: 2026-12-15
 author: Example
@@ -20,14 +22,14 @@ tags:
   - experiment
   - example
 aliases:
-  - EX-001
+  - EX-1-001
 ---
-# EX-001 · Synthesis of [Cp*Ir(bpy)Cl]Cl
+# EX-1-001 · Synthesis of [Cp*Ir(bpy)Cl]Cl
 
 > [!example] Example note: the quantities, observations and data are illustrative, not a real record.
 
 > [!abstract] Aim
-> Make the bipyridine complex [[Ir-bpy-Cl]] from the chloride-bridged dimer for the electrochemistry in [[EX-002]] and [[EX-003]].
+> Make the bipyridine complex [[Ir-bpy-Cl]] from the chloride-bridged dimer for the electrochemistry in [[EX-1-002]] and [[EX-1-003]].
 
 ## Scheme
 ```scheme
@@ -95,5 +97,5 @@ found: C 43.10, H 4.25, N 4.98
 Yellow powder, 230 mg (83%).
 
 ## Conclusion and next steps
-- [x] Record a ferrocene CV for referencing ([[EX-002]])
+- [x] Record a ferrocene CV for referencing ([[EX-1-002]])
 - [ ] Grow crystals from MeOH/Et₂O vapor diffusion

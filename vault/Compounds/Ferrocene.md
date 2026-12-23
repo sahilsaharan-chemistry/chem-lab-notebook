@@ -33,5 +33,5 @@ found:
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", status AS "Status"
 FROM [[]]
 WHERE type = "experiment"
-SORT id DESC
+SORT notebook DESC, page DESC, id DESC
 ```

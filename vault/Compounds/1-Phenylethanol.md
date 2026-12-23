@@ -19,7 +19,7 @@ tags:
 ---
 # 1-Phenylethanol
 
-> [!example] Example compound note: product of the electrocatalytic hydrogenation in [[EX-003]].
+> [!example] Example compound note: product of the electrocatalytic hydrogenation in [[EX-1-003]].
 
 ```smiles
 ```

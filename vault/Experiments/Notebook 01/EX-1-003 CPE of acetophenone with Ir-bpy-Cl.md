@@ -1,7 +1,9 @@
 ---
 type: experiment
 kind: electrochemistry
-id: EX-003
+id: EX-1-003
+notebook: 1
+page: 3
 title: CPE of acetophenone with Ir-bpy-Cl
 date: 2026-12-18
 author: Example
@@ -24,14 +26,14 @@ tags:
   - electrochemistry
   - example
 aliases:
-  - EX-003
+  - EX-1-003
 ---
-# EX-003 · CPE of acetophenone with Ir-bpy-Cl
+# EX-1-003 · CPE of acetophenone with Ir-bpy-Cl
 
 > [!example] Example note: the conditions and numbers are illustrative, not a real record.
 
 > [!abstract] Aim
-> Test [[Ir-bpy-Cl]] (from [[EX-001]]) as a precatalyst for electrocatalytic hydrogenation of acetophenone, and see how much charge goes to H₂.
+> Test [[Ir-bpy-Cl]] (from [[EX-1-001]]) as a precatalyst for electrocatalytic hydrogenation of acetophenone, and see how much charge goes to H₂.
 
 ## Cell and solutions
 | Item | Details |
@@ -52,7 +54,7 @@ MeCN | 10 mL | solvent
 ```
 
 ## Controlled-potential electrolysis
-- Potential: −1.60 V vs Ag/AgNO₃ = −1.69 V vs Fc⁺/Fc (Fc⁺/Fc at +0.090 V, [[EX-002]]), 3 h, stirred.
+- Potential: −1.60 V vs Ag/AgNO₃ = −1.69 V vs Fc⁺/Fc (Fc⁺/Fc at +0.090 V, [[EX-1-002]]), 3 h, stirred.
 - The current trace below is **simulated** (see the header of the file in `Data/`).
 
 ```scheme
@@ -64,12 +66,12 @@ labels: 1 | 2
 
 ```ca
 title: Example: simulated electrolysis trace
-file: Data/EX-003 CPE current (simulated).csv
+file: Data/EX-1-003 CPE current (simulated).csv
 substrate: 100 µmol | 2 e
 ```
 
 ```faradaic
-file: Data/EX-003 CPE current (simulated).csv
+file: Data/EX-1-003 CPE current (simulated).csv
 catalyst: 2.0 µmol
 substrate: 100 µmol | 2 e
 1-phenylethanol | 2 e | 48.0 µmol
@@ -83,8 +85,8 @@ pinacol | 2 e | 3.0 µmol
 ```qnmr
 standard: 1,3,5-trimethoxybenzene | 0.050 mmol | C9H12O3 | 3H | 1.00
 scale: 100 µmol
-[[1-Phenylethanol]] | 1H | 0.96 | C8H10O
-pinacol | 2H | 0.12 | C16H18O2
+1-phenylethanol | 1H | 0.32 | C8H10O
+pinacol | 2H | 0.04 | C16H18O2
 ```
 
 H₂ by GC of the headspace against a calibration curve (example values):
@@ -97,7 +99,7 @@ y: GC peak area
 10 | 20900
 20 | 41300
 40 | 83100
-unknown: EX-003 headspace | 46600
+unknown: EX-1-003 headspace | 46600
 ```
 
 ```turnover

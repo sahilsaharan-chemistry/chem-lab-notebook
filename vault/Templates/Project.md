@@ -20,7 +20,7 @@ Key papers (make them with *Chem Notebook: New literature note from DOI*):
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", kind AS "Kind", status AS "Status", product AS "Product", yield AS "Yield (%)", date AS "Date"
 FROM [[]]
 WHERE type = "experiment"
-SORT id ASC
+SORT notebook ASC, page ASC, id ASC
 ```
 
 ## Open tasks

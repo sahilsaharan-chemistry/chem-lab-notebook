@@ -7,12 +7,16 @@ views:
     name: All experiments
     order:
       - file.name
+      - notebook
+      - page
       - status
       - project
       - date
       - yield
     sort:
-      - property: file.name
+      - property: notebook
+        direction: DESC
+      - property: page
         direction: DESC
   - type: table
     name: Open

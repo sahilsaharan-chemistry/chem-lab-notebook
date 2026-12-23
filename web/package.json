@@ -1,0 +1,32 @@
+{
+  "name": "chem-notebook-web",
+  "version": "2.1.0",
+  "private": true,
+  "description": "The Chem Notebook as a website: opens a notebook folder on your computer (or keeps notes in the browser) and runs the same chemistry blocks as the Obsidian plugin.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "icons": "node scripts/icons.mjs"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@lezer/highlight": "^1.2.5",
+    "@types/node": "^22.20.8",
+    "codemirror": "^6.0.2",
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.25.12",
+    "fflate": "^0.8.4",
+    "marked": "^16.4.2",
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
+  }
+}

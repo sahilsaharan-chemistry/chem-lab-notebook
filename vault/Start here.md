@@ -3,18 +3,47 @@ type: guide
 ---
 # Chemistry lab notebook
 
-An electronic lab notebook for synthetic and electrochemistry work, kept as plain Markdown files in this folder. It runs in [Obsidian](https://obsidian.md) with two plugins that ship with the vault: **Dataview** (tables of your notes) and **Chem Notebook** (the chemistry tools below). Everything is inside this folder and works without an internet connection.
+An electronic lab notebook for synthetic and electrochemistry work, kept as plain Markdown files in this folder. Open it in either of two ways; both read and write the same files:
+
+- **The website**, <https://sahilsaharan-chemistry.github.io/chem-lab-notebook/>, in Edge or Chrome: *Open a folder on this computer* and choose this folder. Nothing is uploaded; the page reads and writes the folder on your computer. It can be installed as an app (Settings → Install) and then works without internet.
+- **[Obsidian](https://obsidian.md)**, with the two plugins that ship with the folder: **Dataview** (tables of your notes) and **Chem Notebook** (the chemistry tools below).
+
+Keep the folder inside **Box Drive** (or OneDrive) and Box backs up every change.
 
 > [!tip] First time
-> 1. When Obsidian asks whether you trust this vault's author, choose **Trust author and enable plugins**.
-> 2. Settings → **Chem Notebook**: enter your name and an ID prefix (your initials, e.g. `AC` gives experiments AC-001, AC-002, …).
-> 3. Look through the example project, [[Example - Ir bipyridine complexes]], and the [[Block gallery]]. When you are done, delete the project with EX-001 to EX-003, the example compounds and the files in `Data/` (they are tagged `example`; the data files are simulated).
+> 1. In Obsidian only: when it asks whether you trust this vault's author, choose **Trust author and enable plugins**.
+> 2. Settings → **Chem Notebook**: your name, an ID prefix (your initials: `SS` gives pages SS-1-001, SS-1-002, …), and for the weekly update your supervisor's name and your signature.
+> 3. Look through the example project, [[Example - Ir bipyridine complexes]], and the [[Block gallery]]. When you are done, delete the project, `Experiments/Notebook 01` with EX-1-001 to EX-1-003, the example compounds and the files in `Data/` (they are tagged `example`; the data files are simulated). Your own first page will then be SS-1-001 again.
+
+## Notebooks and pages
+Like a paper lab notebook: every experiment is the next **page** of the current **notebook**. Page 47 of notebook 3 has the ID `SS-3-047`, the properties `notebook: 3` and `page: 47`, and lives in `Experiments/Notebook 03/`. Each notebook has a contents page (`Notebook 03.md`) that lists its pages.
+
+- *Start a new notebook*: the next notebook; pages start again at 1. Settings → *Pages per notebook* moves on by itself after, say, 150 pages.
+- *Go to notebook page*: type `3-47` (or `3.47`, or the ID).
+- Settings → *Numbering* → *Plain* gives one running number instead (SS-001, SS-002, …).
+
+## Daily check-in and weekly update
+The **Check-in** button (calendar with a tick; on the website it is in the top bar) asks five questions once a day, the sections of the weekly email to your supervisor:
+
+1. What did you complete today?
+2. What are you working on now, and when do you expect to finish?
+3. Any challenges or issues?
+4. Do you need feedback, a decision or guidance?
+5. Your top 2–3 priorities.
+
+What the notebook saw that day (pages started or finished, sections edited, yields, NMR done …) is listed above the first question, ready to add. Answers are saved in `Check-ins/` (one note per day).
+
+The week runs **Friday to Thursday 5:00 pm** (Settings → *The week ends on*). On Thursday, *Write the weekly update* fills the email from the week's check-ins and the notebook's record, saves it in `Reports/`, and lets you copy it or open it in your email app. The wording comes from [[Weekly update]] in `Templates/`; change it there.
+
+The record of what changed is kept inside this folder, in `.chem-notebook/activity/` (switch it off in Settings).
 
 ## Daily use
 | To… | Do this |
 | --- | ------- |
-| Start an experiment | Flask icon in the left ribbon, or Ctrl/Cmd+P → *New experiment*. It gets the next ID, a template (synthesis, electrochemistry, screening, general) and a link to its project. |
-| Repeat one | Ctrl/Cmd+P → *Repeat this experiment*: a copy with the next ID, today's date and a `repeat_of` link back. |
+| Start an experiment | Flask icon, or Ctrl/Cmd+P → *New experiment*. It becomes the next page of the current notebook, with a template (synthesis, electrochemistry, screening, general) and a link to its project. |
+| Repeat one | Ctrl/Cmd+P → *Repeat this experiment*: a copy on the next page, with today's date and a `repeat_of` link back. |
+| Answer today's check-in | **Check-in** button, or *Daily check-in* |
+| Write the weekly email | **Check-in** button → *Write the weekly update* |
 | See all experiments by status | Board icon in the ribbon, or *Open experiment board*. Drag a card to another column to change its status. |
 | Change a status | *Set experiment status* (the list is in Settings → Chem Notebook → Statuses) |
 | Log an observation | *Insert time stamp*: inside the Observations table it adds a new row with the time. |
@@ -131,7 +160,9 @@ Brackets, dimers, charges and solvates: `[Cp*IrCl2]2`, `[Ru(bpy)3]2+`, `CuSO4·5
 ## How the notes are organized
 | Folder | What's in it |
 | ------ | ------------ |
-| `Experiments/` | one note per experiment, named by ID |
+| `Experiments/` | one folder per notebook (`Notebook 01`, `Notebook 02`, …), one note per page, named by ID |
+| `Check-ins/` | the daily check-in answers |
+| `Reports/` | weekly update emails |
 | `Projects/` | one note per project; lists its experiments and open tasks |
 | `Compounds/` | inventory and characterization, linked from the experiments that make or use them |
 | `Literature/` | paper notes from DOIs |
@@ -142,18 +173,18 @@ Brackets, dimers, charges and solvates: `[Cp*IrCl2]2`, `[Ru(bpy)3]2+`, `CuSO4·5
 | `Reference/` | the [[Block gallery]], periodic table, NMR solvent and electrochemistry tables |
 | `Exports/` | CSV, BibTeX and compiled SI notes the export commands write |
 
-Properties at the top of each note (`status`, `yield`, `product`, `nmr`, `hrms`, `e_half_vs_fc`, …) feed the dashboards. Link generously: `[[EX-001]]` works as well as the full file name, and links in properties (`product: "[[Ir-bpy-Cl]]"`) count.
+Properties at the top of each note (`status`, `yield`, `product`, `nmr`, `hrms`, `e_half_vs_fc`, …) feed the dashboards. Link generously: `[[EX-1-001]]` works as well as the full file name, and links in properties (`product: "[[Ir-bpy-Cl]]"`) count.
 
 ## Good practice
 - Write the procedure as you go, with times. Don't tidy afterwards; add a dated note instead.
 - Keep raw instrument files in `Data/` with the experiment ID in the file name.
-- Back up: keep the vault in a synced folder (OneDrive, Dropbox, iCloud), use Obsidian Sync, or a private git repository. Check what your institution requires for notebooks (retention, witnessing). Export a note with *Export to PDF* when you need a fixed copy.
+- Back up: keep the folder in Box Drive, OneDrive or another synced folder, or download a ZIP from the website's Settings. Check what your institution requires for notebooks (retention, witnessing). Export a note with *Export to PDF* when you need a fixed copy.
 
 ## Offline
-Everything runs on your computer: the element data, NMR tables, the GHS list and RDKit (for structures) are inside the plugin folder. The one feature that goes online is *New literature note from DOI*, which asks Crossref (api.crossref.org) for a paper's details. Turn it off in Settings → Chem Notebook → **Look up DOIs at Crossref** to keep the notebook fully offline; the command then makes a note with the DOI for you to fill in.
+Everything runs on your computer: the element data, NMR tables, the GHS list and RDKit (for structures) are inside the plugin folder, and the website keeps a copy of itself for use without internet. The one feature that goes online is *New literature note from DOI*, which asks Crossref (api.crossref.org) for a paper's details. Turn it off in Settings → Chem Notebook → **Look up DOIs at Crossref** to keep the notebook fully offline; the command then makes a note with the DOI for you to fill in.
 
 ## Settings worth knowing
-Settings → Chem Notebook: your name and ID prefix, the status list (board columns), default NMR frequency and solvent, voltammogram convention (IUPAC or US), isotope patterns in `hrms`, structure drawing, 12/24-hour time stamps, and every folder name.
+Settings → Chem Notebook: your name and ID prefix, notebook numbering (current notebook, pages per notebook), the weekly update (supervisor, signature, when the week ends, the daily reminder), the status list (board columns), default NMR frequency and solvent, voltammogram convention (IUPAC or US), isotope patterns in `hrms`, structure drawing, 12/24-hour time stamps, and every folder name.
 
 ## Included software
 - **Dataview** 0.5.68 by Michael Brenan, MIT License (`.obsidian/plugins/dataview/`).

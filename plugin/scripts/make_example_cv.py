@@ -80,5 +80,5 @@ def write(name, rows, what):
 
 if __name__ == "__main__":
     out_dir.mkdir(parents=True, exist_ok=True)
-    write("EX-002 ferrocene (simulated).csv", simulate(), "1 mM ferrocene, reversible 1 e- couple")
-    write("EX-002 blank (simulated).csv", blank(), "electrolyte only, charging current")
+    write("EX-1-002 ferrocene (simulated).csv", simulate(), "1 mM ferrocene, reversible 1 e- couple")
+    write("EX-1-002 blank (simulated).csv", blank(), "electrolyte only, charging current")

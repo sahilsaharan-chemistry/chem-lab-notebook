@@ -16,7 +16,7 @@ tags:
 TABLE WITHOUT ID link(file.path, id) AS "ID", title AS "Experiment", status AS "Status"
 FROM "Experiments"
 WHERE file.mday = this.file.day OR date = this.file.day
-SORT id ASC
+SORT notebook ASC, page ASC, id ASC
 ```
 
 ## Notes

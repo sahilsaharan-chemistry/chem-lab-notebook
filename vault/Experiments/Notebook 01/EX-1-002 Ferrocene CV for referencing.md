@@ -1,7 +1,9 @@
 ---
 type: experiment
 kind: electrochemistry
-id: EX-002
+id: EX-1-002
+notebook: 1
+page: 2
 title: Ferrocene CV for referencing
 date: 2026-12-17
 author: Example
@@ -21,9 +23,9 @@ tags:
   - electrochemistry
   - example
 aliases:
-  - EX-002
+  - EX-1-002
 ---
-# EX-002 · Ferrocene CV for referencing
+# EX-1-002 · Ferrocene CV for referencing
 
 > [!example] Example note: the voltammograms are **simulated** (see the header of each file in `Data/`), not measurements.
 
@@ -49,10 +51,10 @@ MeCN | 5 mL | solvent
 ## Cyclic voltammetry
 ```cv
 title: Example: simulated CV of ferrocene, 100 mV/s
-file: Data/EX-002 ferrocene (simulated).csv
+file: Data/EX-1-002 ferrocene (simulated).csv
 label: 1 mM ferrocene (simulated)
 peaks: true
-file: Data/EX-002 blank (simulated).csv
+file: Data/EX-1-002 blank (simulated).csv
 label: electrolyte only (simulated)
 reference: Ag/AgNO3
 ```
